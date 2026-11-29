@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chronogrammes Studio 5000 — XIC, XIO, OTE, OTL, OTU, TON, TOF</title>
+<style>
+:root{
+  --in:#1d6fd1; --out:#e8731a; --tmr:#7c3aed; --on:#16a34a; --off:#9ca3af;
+  --ok:#16a34a; --bad:#dc2626; --bg:#f4f6fa; --card:#fff; --txt:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+  --accent:#0f3d6b;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.45}
+header{background:var(--accent);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;position:sticky;top:0;z-index:20;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+header h1{font-size:19px;margin:0;font-weight:600}
+header .sub{font-size:13px;opacity:.85}
+.score{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px}
+.pbar{width:180px;height:10px;background:rgba(255,255,255,.25);border-radius:6px;overflow:hidden}
+.pbar>div{height:100%;background:#4ade80;width:0;transition:width .3s}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.layout{display:flex;min-height:calc(100vh - 110px)}
+nav{width:270px;flex:none;background:#fff;border-right:1px solid var(--line);padding:12px 10px;overflow:auto;max-height:calc(100vh - 110px);position:sticky;top:110px}
+nav h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 8px 6px}
+nav button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--txt)}
+nav button:hover{background:#eef2f7}
+nav button.active{background:#dbe7f5;color:var(--accent);font-weight:600}
+nav .num{width:26px;height:22px;border-radius:6px;background:#eef2f7;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#374151}
+nav button.done .num{background:#dcfce7;color:#166534}
+nav button.seen .num{background:#fef3c7;color:#92400e}
+nav .cat{font-weight:600;margin-top:6px}
+nav .cat .n{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400}
+main{flex:1;padding:18px 22px;max-width:1100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{margin:0 0 6px;font-size:20px;color:var(--accent)}
+.tag{font-family:Consolas,"Courier New",monospace;background:#f1f5f9;border-radius:4px;padding:1px 5px;font-size:.93em}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#e0e7ff;color:#3730a3;margin-right:6px;vertical-align:middle}
+.badge.lvl1{background:#dcfce7;color:#166534}.badge.lvl2{background:#fef9c3;color:#854d0e}.badge.lvl3{background:#fee2e2;color:#991b1b}
+.consigne{background:#f8fafc;border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin:12px 0}
+.ladder{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff;margin:10px 0}
+.chrono{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff;margin:10px 0}
+svg text{font-family:"Segoe UI",system-ui,sans-serif}
+.cell{cursor:pointer;touch-action:none}
+.chrono svg{touch-action:pan-x}
+.cell:hover{fill:rgba(29,111,209,.12)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+button.b{border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;font-weight:600;background:#e5e7eb;color:#111}
+button.b.primary{background:var(--accent);color:#fff}
+button.b.ghost{background:#fff;border:1px solid #cbd5e1}
+button.b:disabled{opacity:.5;cursor:default}
+.feedback{margin-top:12px;padding:12px 14px;border-radius:8px;display:none}
+.feedback.ok{display:block;background:#dcfce7;border:1px solid #86efac;color:#14532d}
+.feedback.bad{display:block;background:#fee2e2;border:1px solid #fca5a5;color:#7f1d1d}
+.feedback.info{display:block;background:#e0f2fe;border:1px solid #7dd3fc;color:#0c4a6e}
+.feedback ul{margin:6px 0 0 18px}
+.mcq{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:10px 0}
+.mcq .opt{border:2px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;background:#fff}
+.mcq .opt:hover{border-color:#93c5fd}
+.mcq .opt.sel{border-color:var(--accent);background:#eff6ff}
+.mcq .opt.good{border-color:var(--ok);background:#f0fdf4}
+.mcq .opt.wrong{border-color:var(--bad);background:#fef2f2}
+.mcq .opt b{display:block;margin-bottom:4px}
+.predict{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.predict .q{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.predict .q button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:600}
+.predict .q button.sel{background:#dbe7f5;border-color:var(--accent)}
+.predict .q button.good{background:#dcfce7;border-color:var(--ok)}
+.predict .q button.wrong{background:#fee2e2;border-color:var(--bad)}
+.predict .q .verdict{margin-left:auto;font-size:13px}
+.sim{border-top:1px dashed var(--line);margin-top:14px;padding-top:12px;display:none}
+.sim.open{display:block}
+.sim .inputs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.sw{display:inline-flex;align-items:center;gap:8px;border:1px solid #cbd5e1;border-radius:20px;padding:6px 12px;cursor:pointer;user-select:none;background:#fff;font-family:Consolas,monospace;font-size:14px}
+.sw .dot{width:14px;height:14px;border-radius:50%;background:var(--off)}
+.sw.on{border-color:var(--on);background:#f0fdf4}.sw.on .dot{background:var(--on)}
+.sim .time{font-weight:600;font-family:Consolas,monospace}
+.fiches{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.fiche{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+.fiche h3{margin:0 0 6px;color:var(--accent);font-size:17px;display:flex;align-items:center;gap:8px}
+.fiche ul{margin:6px 0 0 18px;padding:0}
+.fiche li{margin:3px 0}
+.hint{font-size:13px;color:var(--muted)}
+.catintro{margin-bottom:14px}
+.resume{display:flex;flex-wrap:wrap;gap:10px}
+.resume .k{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:140px}
+.resume .k b{display:block;font-size:22px;color:var(--accent)}
+footer{text-align:center;font-size:12px;color:var(--muted);padding:16px}
+.menu-toggle{display:none;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+@media (max-width:860px){
+  .layout{flex-direction:column}
+  nav{width:100%;position:static;max-height:none;display:none;border-right:0;border-bottom:1px solid var(--line)}
+  nav.open{display:block}
+  .menu-toggle{display:inline-block}
+  main{padding:12px}
+  .pbar{width:110px}
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="menu-toggle" onclick="document.querySelector('nav').classList.toggle('open')">☰ Exercices</button>
+  <div><h1>Chronogrammes — logique à relais Studio 5000</h1><div class="sub">XIC · XIO · OTE · OTL · OTU · TON · TOF — entraînement interactif (Logix 5000, tags nommés)</div></div>
+  <div class="score"><span id="scoreTxt">0 / 0</span><div class="pbar"><div id="pfill"></div></div></div>
+</header>
+<div class="legend">
+  <span><i style="background:var(--in)"></i>Entrée (tag ou contact)</span>
+  <span><i style="background:var(--out)"></i>Sortie (bobine)</span>
+  <span><i style="background:var(--tmr)"></i>Temporisateur (.EN .TT .DN .ACC)</span>
+  <span><i style="background:var(--on)"></i>Vrai / énergisé (1)</span>
+  <span><i style="background:var(--off)"></i>Faux (0)</span>
+  <span><i style="background:#86efac"></i>Segment correct</span>
+  <span><i style="background:#fca5a5"></i>Segment faux</span>
+  <span class="hint">Pas de temps = 1 s · <span class="tag">.PRE</span> en millisecondes</span>
+</div>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<footer>Bassam Kattan — Chronogrammes Studio 5000 · fonctionne hors ligne · les progrès sont gardés dans ce navigateur</footer>
+
+<script>
+'use strict';
+/* ============================================================
+   1. PARAMÈTRES
+   ============================================================ */
+const N = 21;            // instants 0..20 s
+const DT = 1000;         // 1 pas = 1000 ms
+const SCANS = 4;         // scans par pas de temps (propagation dans le même pas)
+
+/* ============================================================
+   2. MOTEUR LOGIX (XIC XIO OTE OTL OTU TON TOF)
+   ============================================================ */
+function makeState(ex){
+  const st = {tags:{}, timers:{}};
+  collectTags(ex).forEach(t=>st.tags[t]=0);
+  Object.keys(ex.inputs).forEach(t=>st.tags[t]=0);
+  ex.rungs.forEach(r=>{ if(r.out.type==='TON'||r.out.type==='TOF') st.timers[r.out.tag]={pre:r.out.pre,acc:0,en:0,tt:0,dn:0,was:0}; });
+  return st;
+}
+function collectTags(ex){
+  const s=new Set();
+  const walk=(items)=>items.forEach(it=>{ if(Array.isArray(it)) s.add(it[1]); else it.par.forEach(walk); });
+  ex.rungs.forEach(r=>{ walk(r.cond); if(r.out.type==='OTE'||r.out.type==='OTL'||r.out.type==='OTU') s.add(r.out.tag); });
+  return [...s].filter(t=>!t.includes('.'));
+}
+function readTag(st,name){
+  if(name.includes('.')){ const [t,m]=name.split('.'); const tm=st.timers[t]; if(!tm) return 0; return m==='ACC'?tm.acc:(tm[m.toLowerCase()]||0); }
+  return st.tags[name]||0;
+}
+function evalSeries(st,items,pin){
+  let p=pin;
+  for(const it of items){
+    if(Array.isArray(it)){
+      const v=readTag(st,it[1]); const pass = it[0]==='XIC'? !!v : !v;
+      it.pf={in:p,out:p&&pass}; p = p&&pass;
+    } else {
+      let any=false;
+      for(const br of it.par){ const o=evalSeries(st,br,p); any=any||o; }
+      it.pf={in:p,out:any}; p=any;
+    }
+  }
+  return p;
+}
+function scan(st,ex,dt){
+  for(const r of ex.rungs){
+    const p=evalSeries(st,r.cond,true);
+    r.pf=p;
+    const o=r.out;
+    if(o.type==='OTE') st.tags[o.tag]=p?1:0;
+    else if(o.type==='OTL'){ if(p) st.tags[o.tag]=1; }
+    else if(o.type==='OTU'){ if(p) st.tags[o.tag]=0; }
+    else if(o.type==='TON'){
+      const tm=st.timers[o.tag];
+      if(p){ if(!tm.en){tm.en=1;tm.acc=0;} else tm.acc=Math.min(tm.pre,tm.acc+dt); tm.dn=tm.acc>=tm.pre?1:0; tm.tt=tm.dn?0:1; }
+      else { tm.en=0;tm.acc=0;tm.dn=0;tm.tt=0; }
+    } else if(o.type==='TOF'){
+      const tm=st.timers[o.tag];
+      if(p){ tm.en=1;tm.dn=1;tm.tt=0;tm.acc=0; }
+      else { if(tm.en){tm.en=0;tm.acc=0;} else if(tm.dn){tm.acc=Math.min(tm.pre,tm.acc+dt);} if(tm.dn&&tm.acc>=tm.pre){tm.dn=0;} tm.tt=tm.dn?1:0; }
+    }
+  }
+}
+function stepState(st,ex,inputVals){
+  Object.keys(inputVals).forEach(k=>st.tags[k]=inputVals[k]);
+  for(let s=0;s<SCANS;s++) scan(st,ex,s===0?DT:0);
+}
+function inputAt(ex,name,t){ return (ex.inputs[name]||[]).some(([a,b])=>t>=a&&t<b)?1:0; }
+function simulate(ex){
+  const st=makeState(ex); const rows={};
+  const allTags=[...Object.keys(ex.inputs),...collectTags(ex).filter(t=>!(t in ex.inputs))];
+  const tmrs=Object.keys(st.timers);
+  allTags.forEach(t=>rows[t]=[]); tmrs.forEach(t=>['EN','TT','DN','ACC'].forEach(m=>rows[t+'.'+m]=[]));
+  for(let t=0;t<N;t++){
+    const iv={}; Object.keys(ex.inputs).forEach(k=>iv[k]=inputAt(ex,k,t));
+    stepState(st,ex,iv);
+    allTags.forEach(k=>rows[k].push(st.tags[k]?1:0));
+    tmrs.forEach(k=>{const tm=st.timers[k];rows[k+'.EN'].push(tm.en);rows[k+'.TT'].push(tm.tt);rows[k+'.DN'].push(tm.dn);rows[k+'.ACC'].push(tm.acc);});
+  }
+  return rows;
+}
+function kindOf(ex,tag){ if(tag in ex.inputs) return 'in'; if(tag.includes('.')) return 'tmr'; return 'out'; }
+const COL={in:'#1d6fd1',out:'#e8731a',tmr:'#7c3aed'};
+
+/* ============================================================
+   3. DESSIN DE L'ÉCHELLE (SVG)
+   ============================================================ */
+const CW=78, CH=54, TW=190, TH=110, PAD=16;
+function measure(items){
+  let w=0,up=0,down=0;
+  const meta=items.map(it=>{
+    if(Array.isArray(it)) return {w:CW,up:30,down:40};
+    const brs=it.par.map(b=>measure(b));
+    const bw=Math.max(...brs.map(b=>b.w))+2*PAD;
+    let d=brs[0].down; for(let i=1;i<brs.length;i++) d+=brs[i].up+brs[i].down;
+    return {w:bw,up:brs[0].up,down:d,brs};
+  });
+  meta.forEach(m=>{w+=m.w;up=Math.max(up,m.up);down=Math.max(down,m.down);});
+  return {w,up,down,meta};
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function wire(x1,x2,y,on){return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${on?'#16a34a':'#374151'}" stroke-width="${on?3:2}"/>`;}
+function drawContact(x,y,it,live,st){
+  const tag=it[1], on=live&&it.pf&&it.pf.out, v=live?readTag(st,tag):0;
+  const col = live ? (v?'#16a34a':'#374151') : '#374151';
+  const k = tag.includes('.')?'tmr':'in';
+  let s = wire(x,x+24,y,live&&it.pf&&it.pf.in) + wire(x+54,x+CW,y,on);
+  s += `<line x1="${x+24}" y1="${y-14}" x2="${x+24}" y2="${y+14}" stroke="${col}" stroke-width="3"/><line x1="${x+54}" y1="${y-14}" x2="${x+54}" y2="${y+14}" stroke="${col}" stroke-width="3"/>`;
+  if(it[0]==='XIO') s+=`<line x1="${x+30}" y1="${y+14}" x2="${x+48}" y2="${y-14}" stroke="${col}" stroke-width="3"/>`;
+  s += `<text x="${x+39}" y="${y-19}" text-anchor="middle" font-size="12" font-family="Consolas,monospace" fill="${COL[k]}" font-weight="600">${esc(tag)}</text>`;
+  s += `<text x="${x+39}" y="${y+28}" text-anchor="middle" font-size="10" fill="#6b7280">${it[0]}</text>`;
+  if(live&&v) s += `<rect x="${x+26}" y="${y-12}" width="26" height="24" fill="rgba(22,163,74,.18)" rx="3"/>`;
+  return s;
+}
+function drawSeries(x,y,items,meta,live,st){
+  let s=''; let cx=x;
+  items.forEach((it,i)=>{
+    const m=meta.meta[i];
+    if(Array.isArray(it)){ s+=drawContact(cx,y,it,live,st); }
+    else {
+      const pin=live&&it.pf&&it.pf.in, pout=live&&it.pf&&it.pf.out;
+      const left=cx+PAD, right=cx+m.w-PAD;
+      s+=wire(cx,left,y,pin)+wire(right,cx+m.w,y,pout);
+      let by=y; let lastY=y;
+      it.par.forEach((br,bi)=>{
+        const bm=m.brs[bi];
+        if(bi>0) by+= m.brs[bi-1].down + bm.up;
+        lastY=by;
+        const bw=bm.w; const inner=right-left;
+        const bx=left; // branches alignées à gauche
+        s+=wire(left,bx,by,pin);
+        s+=drawSeries(bx,by,br,bm,live,st);
+        const bout=live&&lastOut(br);
+        s+=wire(bx+bw,right,by,bout);
+      });
+      s+=`<line x1="${left}" y1="${y}" x2="${left}" y2="${lastY}" stroke="${pin?'#16a34a':'#374151'}" stroke-width="${pin?3:2}"/>`;
+      s+=`<line x1="${right}" y1="${y}" x2="${right}" y2="${lastY}" stroke="${pout?'#16a34a':'#374151'}" stroke-width="${pout?3:2}"/>`;
+    }
+    cx+=m.w;
+  });
+  return s;
+}
+function lastOut(br){ const it=br[br.length-1]; return it&&it.pf&&it.pf.out; }
+function drawCoil(x,y,out,live,st){
+  const v=live?readTag(st,out.tag):0; const on=live&&v;
+  const col=on?'#16a34a':'#374151';
+  let s=wire(x,x+22,y,live&&out._p);
+  s+=`<path d="M${x+30} ${y-14} q -10 14 0 28" fill="none" stroke="${col}" stroke-width="3"/><path d="M${x+48} ${y-14} q 10 14 0 28" fill="none" stroke="${col}" stroke-width="3"/>`;
+  if(out.type!=='OTE') s+=`<text x="${x+39}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="700" fill="${col}">${out.type==='OTL'?'L':'U'}</text>`;
+  s+=wire(x+56,x+CW,y,on);
+  s+=`<text x="${x+39}" y="${y-19}" text-anchor="middle" font-size="12" font-family="Consolas,monospace" fill="${COL.out}" font-weight="600">${esc(out.tag)}</text>`;
+  s+=`<text x="${x+39}" y="${y+28}" text-anchor="middle" font-size="10" fill="#6b7280">${out.type}</text>`;
+  if(on) s+=`<circle cx="${x+39}" cy="${y}" r="9" fill="rgba(22,163,74,.25)"/>`;
+  return s;
+}
+function drawTimer(x,y,out,live,st){
+  const tm=live?st.timers[out.tag]:{acc:0,en:0,dn:0,tt:0,pre:out.pre};
+  const title=out.type==='TON'?'Timer On Delay':'Timer Off Delay';
+  const bx=x+12, by=y-TH/2+8, bw=TW-44, bh=TH-16;
+  let s=wire(x,bx,y,live&&out._p);
+  s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="#faf5ff" stroke="${COL.tmr}" stroke-width="2"/>`;
+  s+=`<text x="${bx+bw/2}" y="${by+15}" text-anchor="middle" font-size="13" font-weight="700" fill="${COL.tmr}">${out.type}</text>`;
+  s+=`<text x="${bx+bw/2}" y="${by+28}" text-anchor="middle" font-size="10" fill="#6b7280">${title}</text>`;
+  s+=`<text x="${bx+8}" y="${by+46}" font-size="11" fill="#374151">Timer</text><text x="${bx+bw-8}" y="${by+46}" text-anchor="end" font-size="11" font-family="Consolas,monospace" font-weight="600" fill="${COL.tmr}">${esc(out.tag)}</text>`;
+  s+=`<text x="${bx+8}" y="${by+62}" font-size="11" fill="#374151">Preset</text><text x="${bx+bw-8}" y="${by+62}" text-anchor="end" font-size="11" font-family="Consolas,monospace">${out.pre}</text>`;
+  s+=`<text x="${bx+8}" y="${by+78}" font-size="11" fill="#374151">Accum</text><text x="${bx+bw-8}" y="${by+78}" text-anchor="end" font-size="11" font-family="Consolas,monospace">${tm.acc}</text>`;
+  if(live){ const frac=Math.min(1,tm.acc/tm.pre); s+=`<rect x="${bx+8}" y="${by+84}" width="${bw-16}" height="5" fill="#e9d5ff" rx="2"/><rect x="${bx+8}" y="${by+84}" width="${(bw-16)*frac}" height="5" fill="${COL.tmr}" rx="2"/>`; }
+  // sorties EN / DN
+  const ex=bx+bw;
+  s+=`<text x="${ex+6}" y="${by+22}" font-size="11" font-weight="600" fill="${live&&tm.en?'#16a34a':'#6b7280'}">EN</text>`;
+  s+=`<text x="${ex+6}" y="${by+bh-10}" font-size="11" font-weight="600" fill="${live&&tm.dn?'#16a34a':'#6b7280'}">DN</text>`;
+  s+=`<line x1="${ex}" y1="${by+18}" x2="${ex+4}" y2="${by+18}" stroke="#374151" stroke-width="2"/><line x1="${ex}" y1="${by+bh-14}" x2="${ex+4}" y2="${by+bh-14}" stroke="#374151" stroke-width="2"/>`;
+  return s;
+}
+function ladderSVG(ex,live,st){
+  const W=Math.max(520, 60+Math.max(...ex.rungs.map(r=>measure(r.cond).w))+TW+60);
+  let y=10; let body=''; const rungs=[];
+  ex.rungs.forEach((r,i)=>{
+    const m=measure(r.cond); const isT=r.out.type==='TON'||r.out.type==='TOF';
+    const up=Math.max(m.up,isT?TH/2:CH/2), down=Math.max(m.down,isT?TH/2:CH/2);
+    const mid=y+up+6;
+    const outW=isT?TW:CW; const x0=40; const xOut=W-30-outW;
+    let s=`<text x="8" y="${mid+4}" font-size="11" fill="#6b7280">${i}</text>`;
+    s+=wire(30,x0,mid,live);
+    s+=drawSeries(x0,mid,r.cond,m,live,st);
+    const condEnd=x0+m.w; r.out._p=live&&r.pf;
+    s+=wire(condEnd,xOut,mid,live&&r.pf);
+    s+= isT? drawTimer(xOut,mid,r.out,live,st) : drawCoil(xOut,mid,r.out,live,st);
+    if(isT) s+=wire(xOut+TW-32,W-30,mid,live&&r.pf);
+    if(r.comment) s+=`<text x="${x0}" y="${y+10}" font-size="11" fill="#6b7280" font-style="italic">${esc(r.comment)}</text>`;
+    body+=s; y=mid+down+10;
+    rungs.push(mid);
+  });
+  const H=y+6;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><line x1="30" y1="6" x2="30" y2="${H-6}" stroke="#374151" stroke-width="3"/><line x1="${W-30}" y1="6" x2="${W-30}" y2="${H-6}" stroke="#374151" stroke-width="3"/>${body}</svg>`;
+}
+
+/* ============================================================
+   4. DESSIN DU CHRONOGRAMME (SVG cliquable)
+   ============================================================ */
+const LW=140, CELL=34, RH=58, AMP=26, TOP=14;
+function chronoSVG(ex,rows,opts){
+  // rows: [{tag, data:[...], editable, verdict:[bool]|null, locked}]
+  const W=LW+N*CELL+20, H=TOP+rows.length*RH+30;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" data-chrono>`;
+  // grille
+  for(let t=0;t<=N;t++){ const x=LW+t*CELL; s+=`<line x1="${x}" y1="${TOP}" x2="${x}" y2="${H-26}" stroke="${t%5===0?'#cbd5e1':'#eef2f7'}" stroke-width="1"/>`; if(t<N) s+=`<text x="${x+CELL/2}" y="${H-10}" text-anchor="middle" font-size="11" fill="#6b7280">${t}</text>`; }
+  s+=`<text x="${LW-4}" y="${H-10}" text-anchor="end" font-size="11" fill="#6b7280">t (s)</text>`;
+  rows.forEach((r,ri)=>{
+    const y0=TOP+ri*RH, yHi=y0+10, yLo=y0+10+AMP;
+    const k=kindOf(ex,r.tag); const col=COL[k];
+    s+=`<rect x="0" y="${y0}" width="${W}" height="${RH}" fill="${ri%2?'#fafbfc':'#fff'}"/>`;
+    s+=`<text x="${LW-10}" y="${yHi+4}" text-anchor="end" font-size="12.5" font-family="Consolas,monospace" font-weight="700" fill="${col}">${esc(r.tag)}</text>`;
+    s+=`<text x="${LW-10}" y="${yLo+4}" text-anchor="end" font-size="10" fill="#9ca3af">${r.editable?'cliquer ↑':'' }</text>`;
+    s+=`<text x="${LW+N*CELL+4}" y="${yHi+4}" font-size="10" fill="#9ca3af">1</text><text x="${LW+N*CELL+4}" y="${yLo+4}" font-size="10" fill="#9ca3af">0</text>`;
+    // verdicts
+    if(r.verdict){ r.verdict.forEach((ok,t)=>{ s+=`<rect x="${LW+t*CELL}" y="${y0+2}" width="${CELL}" height="${RH-4}" fill="${ok?'rgba(134,239,172,.45)':'rgba(252,165,165,.55)'}"/>`; }); }
+    if(r.data){
+      // ligne en escalier
+      let d='';
+      for(let t=0;t<N;t++){ const y=r.data[t]?yHi:yLo; const x1=LW+t*CELL, x2=x1+CELL; d+=(t===0?`M${x1} ${y}`:`L${x1} ${y}`)+`L${x2} ${y}`; }
+      const stroke = r.editable&&!r.verdict ? '#111827' : col;
+      s+=`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      if(!r.editable || r.verdict){ for(let t=0;t<N;t++) if(r.data[t]) s+=`<rect x="${LW+t*CELL}" y="${yHi}" width="${CELL}" height="${AMP}" fill="${col}" opacity=".10"/>`; }
+    } else {
+      s+=`<line x1="${LW}" y1="${yLo}" x2="${LW+N*CELL}" y2="${yLo}" stroke="#d1d5db" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    }
+    if(r.editable&&!r.locked){ for(let t=0;t<N;t++) s+=`<rect class="cell" data-row="${ri}" data-t="${t}" x="${LW+t*CELL}" y="${y0+2}" width="${CELL}" height="${RH-4}" fill="transparent"/>`; }
+    if(r.accData){ for(let t=0;t<N;t++) s+=`<text x="${LW+t*CELL+CELL/2}" y="${yLo+16}" text-anchor="middle" font-size="9" fill="#7c3aed">${r.accData[t]}</text>`; }
+  });
+  s+='</svg>';
+  return s;
+}
+
+/* ============================================================
+   5. EXERCICES
+   iv(…) = intervalles où l'entrée vaut 1 : [début, fin[ en secondes
+   ============================================================ */
+const X=(t,n)=>['XIC',n], O=(t,n)=>['XIO',n]; // (non utilisés : raccourcis ci-dessous)
+const xic=n=>['XIC',n], xio=n=>['XIO',n], par=(...b)=>({par:b});
+const OTE=t=>({type:'OTE',tag:t}), OTL=t=>({type:'OTL',tag:t}), OTU=t=>({type:'OTU',tag:t});
+const TON=(t,pre)=>({type:'TON',tag:t,pre}), TOF=(t,pre)=>({type:'TOF',tag:t,pre});
+
+const CATS=[
+ {id:'rappel',name:'Rappels',icon:'📘'},
+ {id:'xic',name:'XIC / XIO',icon:'1'},
+ {id:'ote',name:'OTE',icon:'2'},
+ {id:'otl',name:'OTL / OTU',icon:'3'},
+ {id:'ton',name:'TON',icon:'4'},
+ {id:'tof',name:'TOF',icon:'5'},
+ {id:'combo',name:'Combinaisons',icon:'6'},
+];
+
+const EX=[
+/* ---------- XIC / XIO ---------- */
+{cat:'xic',lvl:1,type:'trace',title:'Contact XIC et bobine OTE',
+ inputs:{Start_PB:[[2,6],[9,10],[13,18]]},
+ rungs:[{cond:[xic('Start_PB')],out:OTE('Lamp')}], show:['Lamp'],
+ explain:'<b>XIC</b> laisse passer quand le tag vaut 1. <span class="tag">Lamp</span> recopie donc exactement <span class="tag">Start_PB</span>.'},
+{cat:'xic',lvl:1,type:'trace',title:'Contact XIO et bobine OTE',
+ inputs:{Stop_PB:[[3,7],[12,13],[16,19]]},
+ rungs:[{cond:[xio('Stop_PB')],out:OTE('Lamp')}], show:['Lamp'],
+ explain:'<b>XIO</b> laisse passer quand le tag vaut <b>0</b>. <span class="tag">Lamp</span> est l\'inverse de <span class="tag">Stop_PB</span> : allumée au repos, éteinte quand on appuie.'},
+{cat:'xic',lvl:1,type:'trace',title:'Deux XIC en série (ET)',
+ inputs:{Sensor_A:[[1,8],[12,19]],Sensor_B:[[4,10],[14,16]]},
+ rungs:[{cond:[xic('Sensor_A'),xic('Sensor_B')],out:OTE('Valve')}], show:['Valve'],
+ explain:'En série, il faut que <b>les deux</b> contacts passent : <span class="tag">Valve</span> = A <b>ET</b> B.'},
+{cat:'xic',lvl:1,type:'trace',title:'XIC et XIO en série',
+ inputs:{Run_PB:[[2,11],[14,20]],Door_Open:[[5,8],[16,17]]},
+ rungs:[{cond:[xic('Run_PB'),xio('Door_Open')],out:OTE('Motor')}], show:['Motor'],
+ explain:'<span class="tag">Motor</span> = Run_PB <b>ET NON</b> Door_Open : dès que la porte s\'ouvre (1), le XIO coupe la ligne.'},
+{cat:'xic',lvl:1,type:'trace',title:'Deux XIC en parallèle (OU)',
+ inputs:{PB_Local:[[2,5],[12,14]],PB_Remote:[[4,9],[17,20]]},
+ rungs:[{cond:[par([xic('PB_Local')],[xic('PB_Remote')])],out:OTE('Horn')}], show:['Horn'],
+ explain:'En parallèle, <b>un seul</b> chemin suffit : <span class="tag">Horn</span> = PB_Local <b>OU</b> PB_Remote.'},
+{cat:'xic',lvl:2,type:'trace',title:'(OU) puis ET NON',
+ inputs:{PB_1:[[1,4],[10,13]],PB_2:[[3,7],[15,19]],E_Stop:[[5,6],[11,12],[17,18]]},
+ rungs:[{cond:[par([xic('PB_1')],[xic('PB_2')]),xio('E_Stop')],out:OTE('Conveyor')}], show:['Conveyor'],
+ explain:'<span class="tag">Conveyor</span> = (PB_1 OU PB_2) ET NON E_Stop. L\'arrêt d\'urgence à 1 coupe tout, peu importe les boutons.'},
+{cat:'xic',lvl:1,type:'mcq',title:'Deux XIO en série (NI… NI…)',
+ inputs:{Level_High:[[2,6],[14,17]],Fault:[[4,9],[11,12]]},
+ rungs:[{cond:[xio('Level_High'),xio('Fault')],out:OTE('Pump')}], mcq:{row:'Pump'},
+ explain:'Deux XIO en série : la pompe tourne seulement si <b>aucun</b> des deux tags n\'est à 1 (NI niveau haut, NI défaut).'},
+{cat:'xic',lvl:2,type:'predict',title:'Prédire l\'état — XIC / XIO mélangés',
+ inputs:{A:[[1,5],[9,14]],B:[[3,8],[12,13],[17,20]],C:[[6,11],[15,16]]},
+ rungs:[{cond:[par([xic('A'),xio('B')],[xic('C')])],out:OTE('Out')}],
+ predict:[{tag:'Out',t:2},{tag:'Out',t:4},{tag:'Out',t:7},{tag:'Out',t:12},{tag:'Out',t:15},{tag:'Out',t:18}],
+ explain:'<span class="tag">Out</span> = (A ET NON B) OU C. À chaque instant, lis A, B, C puis applique la formule.'},
+{cat:'xic',lvl:2,type:'complete',title:'Compléter : trois entrées',
+ inputs:{S1:[[0,4],[8,12],[16,21]],S2:[[2,6],[10,11],[14,19]],S3:[[5,9],[13,15]]},
+ rungs:[{cond:[xic('S1'),par([xic('S2')],[xio('S3')])],out:OTE('Y1')},{cond:[xio('S1'),xic('S3')],out:OTE('Y2')}],
+ show:['Y1','Y2'], given:['Y1'],
+ explain:'<span class="tag">Y1</span> = S1 ET (S2 OU NON S3) est donnée. À toi <span class="tag">Y2</span> = NON S1 ET S3.'},
+
+/* ---------- OTE ---------- */
+{cat:'ote',lvl:1,type:'trace',title:'OTE : la sortie suit la condition',
+ inputs:{Sel_Auto:[[2,7],[10,11],[15,19]]},
+ rungs:[{cond:[xic('Sel_Auto')],out:OTE('Auto_Lamp')},{cond:[xio('Sel_Auto')],out:OTE('Manual_Lamp')}], show:['Auto_Lamp','Manual_Lamp'],
+ explain:'<b>OTE</b> n\'a pas de mémoire : la bobine est à 1 tant que la ligne est vraie, et retombe à 0 dès qu\'elle devient fausse. Les deux lampes sont complémentaires.'},
+{cat:'ote',lvl:1,type:'trace',title:'OTE en chaîne (bit interne)',
+ inputs:{Start_PB:[[3,8],[12,14],[17,20]]},
+ rungs:[{cond:[xic('Start_PB')],out:OTE('Run_Cmd'),comment:'Run_Cmd est un tag BOOL interne'},{cond:[xic('Run_Cmd')],out:OTE('Motor')}], show:['Run_Cmd','Motor'],
+ explain:'<span class="tag">Run_Cmd</span> est écrit à la ligne 0 puis lu à la ligne 1 dans le même scan : <span class="tag">Motor</span> suit <span class="tag">Start_PB</span> sans délai visible.'},
+{cat:'ote',lvl:2,type:'mcq',title:'OTE vs mémoire : laquelle est la bonne ?',
+ inputs:{Jog_PB:[[2,4],[7,8],[12,16]]},
+ rungs:[{cond:[xic('Jog_PB')],out:OTE('Jog_Motor')}], mcq:{row:'Jog_Motor'},
+ explain:'Piège classique : avec <b>OTE</b>, relâcher le bouton arrête le moteur. Seuls OTL/OTU ou un auto-maintien gardent l\'état.'},
+{cat:'ote',lvl:2,type:'predict',title:'Prédire : deux lignes qui écrivent des sorties différentes',
+ inputs:{PB_A:[[1,6],[11,15]],PB_B:[[4,9],[13,14],[18,20]]},
+ rungs:[{cond:[xic('PB_A'),xic('PB_B')],out:OTE('Both')},{cond:[par([xic('PB_A')],[xic('PB_B')]),par([xio('PB_A')],[xio('PB_B')])],out:OTE('OnlyOne')}],
+ predict:[{tag:'Both',t:5},{tag:'OnlyOne',t:5},{tag:'OnlyOne',t:2},{tag:'Both',t:13},{tag:'OnlyOne',t:14},{tag:'OnlyOne',t:19}],
+ explain:'<span class="tag">Both</span> = A ET B ; <span class="tag">OnlyOne</span> = (A OU B) ET (NON A OU NON B) = un seul des deux (OU exclusif).'},
+
+/* ---------- OTL / OTU ---------- */
+{cat:'otl',lvl:1,type:'trace',title:'Verrouillage OTL / déverrouillage OTU',
+ inputs:{Start_PB:[[2,3],[11,12]],Stop_PB:[[7,8],[16,17]]},
+ rungs:[{cond:[xic('Start_PB')],out:OTL('Motor')},{cond:[xic('Stop_PB')],out:OTU('Motor')}], show:['Motor'],
+ explain:'<b>OTL</b> met le tag à 1 et il <b>reste</b> à 1 même quand la ligne retombe. Seule l\'instruction <b>OTU</b> le remet à 0. Toujours en paire !'},
+{cat:'otl',lvl:1,type:'mcq',title:'OTL avec un XIO (alarme mémorisée)',
+ inputs:{Pressure_OK:[[0,5],[8,21]],Reset_PB:[[12,13]]},
+ rungs:[{cond:[xio('Pressure_OK')],out:OTL('Alarm')},{cond:[xic('Reset_PB')],out:OTU('Alarm')}], mcq:{row:'Alarm'},
+ explain:'Quand <span class="tag">Pressure_OK</span> tombe à 0, le XIO passe et <b>OTL</b> verrouille l\'alarme. Le retour de la pression ne l\'efface pas : il faut <span class="tag">Reset_PB</span>.'},
+{cat:'otl',lvl:2,type:'trace',title:'OTL et OTE sur la même condition',
+ inputs:{Trigger:[[3,5],[10,11],[15,18]],Clear:[[8,9],[20,21]]},
+ rungs:[{cond:[xic('Trigger')],out:OTE('Live_Lamp')},{cond:[xic('Trigger')],out:OTL('Memory_Lamp')},{cond:[xic('Clear')],out:OTU('Memory_Lamp')}], show:['Live_Lamp','Memory_Lamp'],
+ explain:'Même condition, comportements différents : <b>OTE</b> suit, <b>OTL</b> retient jusqu\'à l\'<b>OTU</b>.'},
+{cat:'otl',lvl:2,type:'trace',title:'Start et Stop pressés en même temps : l\'ordre des lignes compte',
+ inputs:{Start_PB:[[2,3],[8,11],[15,16]],Stop_PB:[[5,6],[9,10],[15,16]]},
+ rungs:[{cond:[xic('Start_PB')],out:OTL('Motor')},{cond:[xic('Stop_PB')],out:OTU('Motor'),comment:'OTU en dernier → l\'arrêt gagne'}], show:['Motor'],
+ explain:'À t = 9 et t = 15 les deux boutons sont pressés. L\'automate exécute les lignes dans l\'ordre : OTL met 1, puis OTU remet 0 → à la fin du scan, <span class="tag">Motor</span> = 0. <b>La dernière instruction exécutée gagne.</b>'},
+{cat:'otl',lvl:3,type:'predict',title:'OTU avant OTL : qui gagne ?',
+ inputs:{Start_PB:[[2,3],[8,11],[15,16]],Stop_PB:[[5,6],[9,10],[15,16]]},
+ rungs:[{cond:[xic('Stop_PB')],out:OTU('Motor'),comment:'OTU en premier'},{cond:[xic('Start_PB')],out:OTL('Motor'),comment:'OTL en dernier → la marche gagne'}],
+ predict:[{tag:'Motor',t:2},{tag:'Motor',t:6},{tag:'Motor',t:9},{tag:'Motor',t:12},{tag:'Motor',t:15},{tag:'Motor',t:18}],
+ explain:'Cette fois l\'OTL est exécuté après l\'OTU : quand les deux boutons sont pressés, le moteur <b>démarre</b> (dangereux !). En sécurité, on place toujours l\'OTU d\'arrêt <b>après</b> l\'OTL.'},
+{cat:'otl',lvl:2,type:'complete',title:'Compléter : deux mémoires indépendantes',
+ inputs:{Set_A:[[1,2],[13,14]],Reset_A:[[7,8]],Set_B:[[4,5]],Reset_B:[[10,11],[17,18]]},
+ rungs:[{cond:[xic('Set_A')],out:OTL('Mem_A')},{cond:[xic('Reset_A')],out:OTU('Mem_A')},{cond:[xic('Set_B')],out:OTL('Mem_B')},{cond:[xic('Reset_B')],out:OTU('Mem_B')},{cond:[xic('Mem_A'),xic('Mem_B')],out:OTE('Both_Set')}],
+ show:['Mem_A','Mem_B','Both_Set'], given:['Mem_A'],
+ explain:'Chaque mémoire a sa paire OTL/OTU. <span class="tag">Both_Set</span> est à 1 seulement quand les deux mémoires sont à 1 en même temps.'},
+
+/* ---------- TON ---------- */
+{cat:'ton',lvl:1,type:'trace',title:'TON : EN, TT et DN (PRE = 3000 ms)',
+ inputs:{Start_PB:[[2,10],[14,16]]},
+ rungs:[{cond:[xic('Start_PB')],out:TON('Timer1',3000)}], show:['Timer1.EN','Timer1.TT','Timer1.DN'],
+ explain:'<b>TON</b> temporise à la <b>montée</b>. <span class="tag">.EN</span> = ligne vraie. <span class="tag">.TT</span> = 1 pendant que ça compte. <span class="tag">.DN</span> = 1 quand .ACC atteint .PRE (3 s après la montée). Si la ligne retombe, tout se remet à 0 et .ACC repart de 0. La 2ᵉ impulsion (2 s) est trop courte : .DN ne monte jamais.'},
+{cat:'ton',lvl:1,type:'trace',title:'TON.DN commande une sortie (démarrage retardé)',
+ inputs:{Run_Sw:[[1,9],[12,20]]},
+ rungs:[{cond:[xic('Run_Sw')],out:TON('T_Start',4000)},{cond:[xic('T_Start.DN')],out:OTE('Motor')}], show:['T_Start.DN','Motor'],
+ explain:'Le moteur part 4 s après la commande et s\'arrête <b>immédiatement</b> à la retombée (le TON ne retarde que la montée).'},
+{cat:'ton',lvl:2,type:'trace',title:'TON.TT allume une lampe pendant la temporisation',
+ inputs:{Cycle_PB:[[2,8],[11,13],[15,20]]},
+ rungs:[{cond:[xic('Cycle_PB')],out:TON('T_Warn',3000)},{cond:[xic('T_Warn.TT')],out:OTE('Warn_Lamp')},{cond:[xic('T_Warn.DN')],out:OTE('Ready')}], show:['Warn_Lamp','Ready'],
+ explain:'<span class="tag">.TT</span> (Timer Timing) est vrai seulement pendant le comptage ; dès que <span class="tag">.DN</span> monte, .TT retombe. Impulsion de 2 s : la lampe clignote 2 s puis rien.'},
+{cat:'ton',lvl:2,type:'predict',title:'Prédire la valeur de .ACC',
+ inputs:{Start_PB:[[3,12],[15,17]]},
+ rungs:[{cond:[xic('Start_PB')],out:TON('Timer1',5000)}],
+ predict:[{tag:'Timer1.ACC',t:2,options:[0,1000,2000,5000]},{tag:'Timer1.ACC',t:5,options:[0,2000,3000,5000]},{tag:'Timer1.ACC',t:9,options:[4000,5000,6000,0]},{tag:'Timer1.DN',t:7},{tag:'Timer1.DN',t:8},{tag:'Timer1.ACC',t:13,options:[0,5000,10000,1000]},{tag:'Timer1.ACC',t:16,options:[0,1000,6000,5000]}],
+ explain:'<span class="tag">.ACC</span> compte en millisecondes à partir de la montée (1000 par seconde), se bloque à .PRE, et retombe à 0 dès que la ligne est fausse.'},
+{cat:'ton',lvl:1,type:'mcq',title:'Choisir le bon .DN (PRE = 2000 ms)',
+ inputs:{Sensor:[[1,6],[9,10],[13,19]]},
+ rungs:[{cond:[xic('Sensor')],out:TON('T_Det',2000)}], mcq:{row:'T_Det.DN'},
+ explain:'.DN monte 2 s après chaque montée de <span class="tag">Sensor</span> et retombe en même temps que lui. Une impulsion de 1 s ne donne rien.'},
+{cat:'ton',lvl:2,type:'complete',title:'Compléter : TON avec XIO en condition',
+ inputs:{Part_Present:[[0,3],[6,14],[17,21]]},
+ rungs:[{cond:[xio('Part_Present')],out:TON('T_Empty',2000),comment:'temporise quand il n\'y a PAS de pièce'},{cond:[xic('T_Empty.DN')],out:OTE('Alarm_Empty')}],
+ show:['T_Empty.EN','T_Empty.TT','T_Empty.DN','Alarm_Empty'], given:['T_Empty.EN'],
+ explain:'Le XIO rend la ligne vraie quand <span class="tag">Part_Present</span> = 0 : le TON compte l\'absence de pièce. Alarme si l\'absence dure 2 s.'},
+{cat:'ton',lvl:3,type:'trace',title:'TON : coupure avant la fin, puis reprise',
+ inputs:{PB:[[1,4],[5,10],[12,13],[14,15],[16,21]]},
+ rungs:[{cond:[xic('PB')],out:TON('T1',3000)}], show:['T1.TT','T1.DN'],
+ explain:'Chaque retombée de la ligne, même d\'1 s, <b>remet .ACC à 0</b>. Le TON n\'additionne pas des morceaux : il faut 3 s <b>continues</b>.'},
+
+/* ---------- TOF ---------- */
+{cat:'tof',lvl:1,type:'trace',title:'TOF : EN, TT et DN (PRE = 3000 ms)',
+ inputs:{Start_PB:[[2,8],[13,15]]},
+ rungs:[{cond:[xic('Start_PB')],out:TOF('Timer2',3000)}], show:['Timer2.EN','Timer2.TT','Timer2.DN'],
+ explain:'<b>TOF</b> temporise à la <b>descente</b>. Ligne vraie : .EN = 1, <b>.DN = 1 tout de suite</b>, .ACC = 0. Ligne fausse : .DN reste à 1 pendant .PRE (.TT = 1, .ACC compte) puis retombe.'},
+{cat:'tof',lvl:1,type:'trace',title:'TOF.DN : ventilateur qui continue après l\'arrêt',
+ inputs:{Motor_Run:[[1,6],[11,14]]},
+ rungs:[{cond:[xic('Motor_Run')],out:TOF('T_Fan',4000)},{cond:[xic('T_Fan.DN')],out:OTE('Fan')}], show:['T_Fan.DN','Fan'],
+ explain:'Le ventilateur part <b>en même temps</b> que le moteur et continue 4 s après son arrêt. C\'est l\'usage typique du TOF.'},
+{cat:'tof',lvl:2,type:'trace',title:'TOF : coupure plus courte que .PRE',
+ inputs:{Door_Sensor:[[1,5],[7,9],[10,13],[17,18]]},
+ rungs:[{cond:[xic('Door_Sensor')],out:TOF('T_Light',3000)},{cond:[xic('T_Light.DN')],out:OTE('Light')}], show:['T_Light.TT','Light'],
+ explain:'Si la ligne redevient vraie avant la fin des 3 s, .ACC est remis à 0 et .DN n\'est <b>jamais</b> retombé : la lumière reste allumée sans trou de t = 1 à t = 15.'},
+{cat:'tof',lvl:2,type:'predict',title:'Prédire .ACC et .DN d\'un TOF',
+ inputs:{Run:[[2,7],[12,13]]},
+ rungs:[{cond:[xic('Run')],out:TOF('T_Off',4000)}],
+ predict:[{tag:'T_Off.DN',t:2},{tag:'T_Off.ACC',t:5,options:[0,3000,4000,1000]},{tag:'T_Off.ACC',t:8,options:[1000,0,4000,2000]},{tag:'T_Off.DN',t:10},{tag:'T_Off.DN',t:11},{tag:'T_Off.TT',t:13},{tag:'T_Off.ACC',t:15,options:[2000,3000,4000,0]},{tag:'T_Off.DN',t:17}],
+ explain:'Ligne vraie → .ACC = 0 et .DN = 1. À la retombée (t = 7), .ACC compte : 1000 à t = 8 … 4000 à t = 11 où .DN tombe. Idem après t = 13.'},
+{cat:'tof',lvl:1,type:'mcq',title:'Choisir le bon .DN d\'un TOF (PRE = 2000 ms)',
+ inputs:{PB:[[1,4],[8,9],[13,16]]},
+ rungs:[{cond:[xic('PB')],out:TOF('T2',2000)}], mcq:{row:'T2.DN'},
+ explain:'.DN monte <b>avec</b> le bouton et retombe 2 s <b>après</b> le relâchement. Même une impulsion d\'1 s produit un .DN de 3 s.'},
+{cat:'tof',lvl:2,type:'complete',title:'Compléter : TON et TOF côte à côte',
+ inputs:{Sw:[[2,8],[12,14]]},
+ rungs:[{cond:[xic('Sw')],out:TON('T_On',2000)},{cond:[xic('Sw')],out:TOF('T_Off',2000)}],
+ show:['T_On.DN','T_Off.DN','T_On.TT','T_Off.TT'], given:['T_On.DN'],
+ explain:'Même entrée, même .PRE : le <b>TON</b> retarde la montée de .DN, le <b>TOF</b> retarde sa descente. .TT est vrai pendant chacun de ces retards.'},
+
+/* ---------- COMBINAISONS ---------- */
+{cat:'combo',lvl:2,type:'trace',title:'Auto-maintien (seal-in) avec OTE',
+ inputs:{Start_PB:[[2,3],[12,13]],Stop_PB:[[7,8],[17,18]]},
+ rungs:[{cond:[par([xic('Start_PB')],[xic('Motor')]),xio('Stop_PB')],out:OTE('Motor')}], show:['Motor'],
+ explain:'Le contact <span class="tag">XIC Motor</span> en parallèle du bouton garde la ligne vraie après le relâchement. Le <span class="tag">XIO Stop_PB</span> coupe tout quand on appuie sur Arrêt. C\'est l\'équivalent OTE de OTL/OTU.'},
+{cat:'combo',lvl:2,type:'predict',title:'Auto-maintien : Start maintenu pendant Stop',
+ inputs:{Start_PB:[[2,10]],Stop_PB:[[5,7],[13,14]]},
+ rungs:[{cond:[par([xic('Start_PB')],[xic('Motor')]),xio('Stop_PB')],out:OTE('Motor')}],
+ predict:[{tag:'Motor',t:3},{tag:'Motor',t:6},{tag:'Motor',t:8},{tag:'Motor',t:11},{tag:'Motor',t:15}],
+ explain:'Pendant Stop (t = 5–6) le moteur s\'arrête. Comme <span class="tag">Start_PB</span> est encore maintenu à t = 7, le moteur <b>redémarre</b> dès le relâchement de Stop, puis reste en marche par auto-maintien.'},
+{cat:'combo',lvl:2,type:'trace',title:'Marche / arrêt OTL-OTU avec lampes d\'état',
+ inputs:{Start_PB:[[1,2],[10,11]],Stop_PB:[[6,7],[15,16]]},
+ rungs:[{cond:[xic('Start_PB')],out:OTL('Motor')},{cond:[xic('Stop_PB')],out:OTU('Motor')},{cond:[xic('Motor')],out:OTE('Run_Lamp')},{cond:[xio('Motor')],out:OTE('Stop_Lamp')}],
+ show:['Motor','Run_Lamp','Stop_Lamp'],
+ explain:'Les lampes lisent l\'état mémorisé de <span class="tag">Motor</span> : <span class="tag">Run_Lamp</span> le recopie, <span class="tag">Stop_Lamp</span> l\'inverse.'},
+{cat:'combo',lvl:3,type:'trace',title:'Démarrage retardé d\'une pompe après le moteur',
+ inputs:{Start_PB:[[2,3],[14,15]],Stop_PB:[[9,10],[19,20]]},
+ rungs:[{cond:[xic('Start_PB')],out:OTL('Motor')},{cond:[xic('Stop_PB')],out:OTU('Motor')},{cond:[xic('Motor')],out:TON('T_Pump',3000)},{cond:[xic('T_Pump.DN')],out:OTE('Pump')}],
+ show:['Motor','T_Pump.TT','Pump'],
+ explain:'Le moteur est mémorisé par OTL/OTU ; le TON est alimenté par <span class="tag">Motor</span>, donc la pompe part 3 s après le moteur et s\'arrête avec lui.'},
+{cat:'combo',lvl:3,type:'trace',title:'Cascade de deux TON',
+ inputs:{Start_Sw:[[1,12],[15,21]]},
+ rungs:[{cond:[xic('Start_Sw')],out:TON('T1',2000)},{cond:[xic('T1.DN')],out:TON('T2',3000)},{cond:[xic('T2.DN')],out:OTE('Lamp')}],
+ show:['T1.DN','T2.DN','Lamp'],
+ explain:'T2 ne commence à compter que lorsque <span class="tag">T1.DN</span> = 1. La lampe s\'allume donc 2 + 3 = 5 s après l\'interrupteur. À t = 15 il ne reste que 5 s : la lampe s\'allume juste à t = 20.'},
+{cat:'combo',lvl:3,type:'trace',title:'Clignotement avec deux TON (2 s / 2 s)',
+ inputs:{Run:[[1,17]]},
+ rungs:[{cond:[xic('Run'),xio('T_Off.DN')],out:TON('T_On',2000)},{cond:[xic('T_On.DN')],out:TON('T_Off',2000)},{cond:[xic('T_On.TT')],out:OTE('Lamp')}],
+ show:['T_On.DN','Lamp'],
+ explain:'T_On compte 2 s → .DN lance T_Off → 2 s plus tard <span class="tag">T_Off.DN</span> coupe la ligne de T_On (XIO) → T_On se remet à 0, donc T_Off aussi, et le cycle repart. <span class="tag">T_Off.DN</span> ne reste à 1 qu\'un seul scan : il n\'est pas visible au pas de 1 s. La lampe suit <span class="tag">T_On.TT</span> : 2 s allumée, 2 s éteinte.'},
+{cat:'combo',lvl:3,type:'trace',title:'TON + TOF : retard à la montée ET à la descente',
+ inputs:{Sensor:[[2,9],[14,16]]},
+ rungs:[{cond:[xic('Sensor')],out:TON('T_Up',2000)},{cond:[xic('T_Up.DN')],out:TOF('T_Down',3000)},{cond:[xic('T_Down.DN')],out:OTE('Out')}],
+ show:['T_Up.DN','T_Down.DN','Out'],
+ explain:'<span class="tag">Out</span> monte 2 s après le capteur (TON) et reste 3 s après sa retombée (TOF). L\'impulsion de 2 s à t = 14 est trop courte : le TON aurait fini à t = 16, mais Sensor retombe justement à t = 16 → T_Up.DN ne monte jamais et rien ne se passe au TOF.'},
+{cat:'combo',lvl:3,type:'trace',title:'OTL commandé par un temporisateur (alarme)',
+ inputs:{Flow_OK:[[0,4],[8,10],[12,21]],Ack_PB:[[15,16]]},
+ rungs:[{cond:[xio('Flow_OK')],out:TON('T_Flow',3000)},{cond:[xic('T_Flow.DN')],out:OTL('Alarm')},{cond:[xic('Ack_PB')],out:OTU('Alarm')},{cond:[xic('Alarm')],out:OTE('Horn')}],
+ show:['T_Flow.DN','Alarm','Horn'],
+ explain:'Pas de débit pendant 3 s → <span class="tag">T_Flow.DN</span> → alarme <b>verrouillée</b> même si le débit revient. L\'opérateur doit acquitter (<span class="tag">Ack_PB</span>). Une coupure de 2 s (t = 10–11) ne déclenche rien.'},
+{cat:'combo',lvl:3,type:'trace',title:'Séquence à deux étapes avec OTL/OTU et TON',
+ inputs:{Start_PB:[[2,3],[12,13]]},
+ rungs:[{cond:[xic('Start_PB'),xio('Step2')],out:OTL('Step1')},{cond:[xic('Step1')],out:TON('T_S1',2000)},{cond:[xic('T_S1.DN')],out:OTL('Step2')},{cond:[xic('T_S1.DN')],out:OTU('Step1')},{cond:[xic('Step2')],out:TON('T_S2',3000)},{cond:[xic('T_S2.DN')],out:OTU('Step2')}],
+ show:['Step1','Step2'],
+ explain:'Start lance l\'étape 1 (2 s). À la fin, on verrouille l\'étape 2 et on déverrouille l\'étape 1. L\'étape 2 dure 3 s puis se déverrouille. Le 2ᵉ appui relance la séquence.'},
+{cat:'combo',lvl:3,type:'trace',title:'Auto-maintien + TOF : ventilation après arrêt',
+ inputs:{Start_PB:[[2,3]],Stop_PB:[[8,9]]},
+ rungs:[{cond:[par([xic('Start_PB')],[xic('Run')]),xio('Stop_PB')],out:OTE('Run')},{cond:[xic('Run')],out:TOF('T_Vent',4000)},{cond:[xic('T_Vent.DN')],out:OTE('Fan')},{cond:[xic('Run'),xio('T_Vent.TT')],out:OTE('Heater')}],
+ show:['Run','Fan','Heater'],
+ explain:'<span class="tag">Run</span> est en auto-maintien. Le ventilateur (TOF) tourne avec Run et 4 s de plus après l\'arrêt. Le chauffage ne marche qu\'avec Run.'},
+{cat:'combo',lvl:3,type:'mcq',title:'Choisir : lampe sur .TT ou sur .DN ?',
+ inputs:{PB:[[2,8],[12,14]]},
+ rungs:[{cond:[xic('PB')],out:TON('T1',3000)},{cond:[xic('T1.TT')],out:OTE('Lamp_TT')},{cond:[xic('T1.DN')],out:OTE('Lamp_DN')}], mcq:{row:'Lamp_TT'},
+ explain:'<span class="tag">Lamp_TT</span> est allumée pendant les 3 s de comptage puis s\'éteint quand .DN monte. Sur l\'impulsion courte (2 s), elle reste allumée tout le temps de l\'impulsion.'},
+{cat:'combo',lvl:2,type:'mcq',title:'Choisir : lumière de porte avec TOF',
+ inputs:{Door_Open:[[1,3],[6,7],[12,15]]},
+ rungs:[{cond:[xic('Door_Open')],out:TOF('T_Door',3000)},{cond:[xic('T_Door.DN')],out:OTE('Light')}], mcq:{row:'Light'},
+ explain:'La lumière s\'allume à l\'ouverture et reste 3 s après la fermeture. Ouverture à t = 6 avant la fin du délai : le compte repart, la lumière ne s\'éteint pas entre les deux.'},
+{cat:'combo',lvl:3,type:'complete',title:'Compléter : chenillard à trois TON',
+ inputs:{Run:[[1,21]]},
+ rungs:[{cond:[xic('Run'),xio('T3.DN')],out:TON('T1',2000)},{cond:[xic('T1.DN')],out:TON('T2',2000)},{cond:[xic('T2.DN')],out:TON('T3',2000)},{cond:[xic('T1.TT')],out:OTE('L1')},{cond:[xic('T2.TT')],out:OTE('L2')},{cond:[xic('T3.TT')],out:OTE('L3')}],
+ show:['L1','L2','L3'], given:['L1'],
+ explain:'Chaque lampe est allumée pendant que son TON compte (.TT). T3.DN relance le cycle : L1 → L2 → L3 → L1…'},
+{cat:'combo',lvl:3,type:'predict',title:'Prédire : OTE, OTL et TON sur une impulsion courte',
+ inputs:{PB:[[3,4],[10,13]],Reset:[[8,9]]},
+ rungs:[{cond:[xic('PB')],out:OTE('Y_OTE')},{cond:[xic('PB')],out:OTL('Y_OTL')},{cond:[xic('Reset')],out:OTU('Y_OTL')},{cond:[xic('PB')],out:TON('T1',2000)},{cond:[xic('T1.DN')],out:OTE('Y_TON')}],
+ predict:[{tag:'Y_OTE',t:3},{tag:'Y_OTE',t:5},{tag:'Y_OTL',t:5},{tag:'Y_TON',t:4},{tag:'Y_OTL',t:9},{tag:'Y_TON',t:12},{tag:'Y_OTL',t:15},{tag:'T1.ACC',t:11,options:[1000,2000,0,3000]}],
+ explain:'Impulsion de 1 s : OTE suit, OTL retient, le TON (2 s) n\'a pas le temps de finir. Impulsion de 3 s à t = 10 : .DN monte à t = 12.'},
+{cat:'combo',lvl:3,type:'trace',title:'Défi : deux capteurs, blocage détecté par TON',
+ inputs:{PC_Entree:[[1,3],[6,8],[11,19]],PC_Sortie:[[3,5],[8,10],[14,15]],Reset:[[19,20]]},
+ rungs:[{cond:[xic('PC_Entree'),xio('PC_Sortie')],out:TON('T_Bloc',3000),comment:'pièce entrée mais pas sortie'},{cond:[xic('T_Bloc.DN')],out:OTL('Blocage')},{cond:[xic('Reset')],out:OTU('Blocage')},{cond:[xio('Blocage')],out:OTE('Convoyeur')}],
+ show:['T_Bloc.DN','Blocage','Convoyeur'],
+ explain:'Le TON compte quand une pièce couvre l\'entrée sans atteindre la sortie. Les deux premiers passages sont normaux. Le troisième (t = 11 à 18) : la sortie n\'est vue qu\'à t = 14, pendant 1 s, ce qui remet le TON à zéro (il en était à 2000). Il repart à t = 15 et atteint 3000 à t = 18 → <span class="tag">Blocage</span> verrouillé, convoyeur arrêté, jusqu\'au Reset à t = 19.'},
+];
+EX.forEach((e,i)=>{e.id='ex'+i; e.n=i+1;});
+
+/* ============================================================
+   6. ÉTAT / PROGRESSION
+   ============================================================ */
+let progress={}; try{ progress=JSON.parse(localStorage.getItem('chrono5000')||'{}'); }catch(e){progress={};}
+function saveProgress(){ try{ localStorage.setItem('chrono5000',JSON.stringify(progress)); }catch(e){} }
+function setStatus(id,s){ if(progress[id]==='done'&&s!=='reset') return; if(s==='reset') delete progress[id]; else progress[id]=s; saveProgress(); renderNav(); updateScore(); }
+function updateScore(){ const done=EX.filter(e=>progress[e.id]==='done').length; document.getElementById('scoreTxt').textContent=`Score : ${done} / ${EX.length} réussis`; document.getElementById('pfill').style.width=(100*done/EX.length)+'%'; }
+
+/* ============================================================
+   7. NAVIGATION
+   ============================================================ */
+let current={cat:'rappel',ex:null};
+function renderNav(){
+  const nav=document.getElementById('nav'); let h='';
+  CATS.forEach(c=>{
+    const list=EX.filter(e=>e.cat===c.id);
+    const done=list.filter(e=>progress[e.id]==='done').length;
+    h+=`<button class="cat ${current.cat===c.id&&current.ex===null?'active':''}" onclick="go('${c.id}',null)"><span class="num">${c.icon}</span>${c.name}${list.length?`<span class="n">${done}/${list.length}</span>`:''}</button>`;
+    if(current.cat===c.id) list.forEach(e=>{ const st=progress[e.id]||''; h+=`<button class="${current.ex===e.id?'active':''} ${st}" onclick="go('${c.id}','${e.id}')"><span class="num">${e.n}</span><span style="font-size:13px">${e.title}</span></button>`; });
+  });
+  nav.innerHTML=h;
+}
+function go(cat,exId){ current={cat,ex:exId}; stopSim(); renderNav(); render(); window.scrollTo({top:0,behavior:'smooth'}); document.querySelector('nav').classList.remove('open'); }
+function nextEx(){ const i=EX.findIndex(e=>e.id===current.ex); if(i<EX.length-1) go(EX[i+1].cat,EX[i+1].id); else go('rappel',null); }
+
+/* ============================================================
+   8. RENDU PRINCIPAL
+   ============================================================ */
+const TYPE_LABEL={trace:'Tracer les sorties',complete:'Compléter le chronogramme',mcq:'Choisir le bon chronogramme',predict:'Prédire l\'état'};
+const CAT_INTRO={
+ xic:'<b>XIC</b> (Examine If Closed) passe quand le tag = 1 ; <b>XIO</b> (Examine If Open) passe quand le tag = 0. Série = ET, parallèle = OU.',
+ ote:'<b>OTE</b> (Output Energize) écrit 1 dans le tag quand la ligne est vraie et 0 sinon — à chaque scan, sans mémoire.',
+ otl:'<b>OTL</b> (Output Latch) met le tag à 1 et le laisse à 1 ; <b>OTU</b> (Output Unlatch) le remet à 0. Toujours utilisés en paire sur le même tag.',
+ ton:'<b>TON</b> (Timer On Delay) : retard à l\'enclenchement. Membres : <span class="tag">.PRE</span> (ms), <span class="tag">.ACC</span>, <span class="tag">.EN</span>, <span class="tag">.TT</span>, <span class="tag">.DN</span>.',
+ tof:'<b>TOF</b> (Timer Off Delay) : retard au déclenchement. <span class="tag">.DN</span> monte tout de suite et retombe .PRE ms après la perte de la ligne.',
+ combo:'On combine tout : auto-maintien, marche/arrêt, séquences, cascades et clignotements.'
+};
+function render(){
+  const main=document.getElementById('main');
+  if(current.cat==='rappel') return renderRappel(main);
+  if(current.ex===null){
+    const c=CATS.find(c=>c.id===current.cat); const list=EX.filter(e=>e.cat===c.id);
+    main.innerHTML=`<div class="card"><h2>${c.name}</h2><p class="catintro">${CAT_INTRO[c.id]}</p>
+      <div class="resume">${list.map(e=>`<div class="k" style="cursor:pointer" onclick="go('${c.id}','${e.id}')"><b>${e.n}</b><span class="badge lvl${e.lvl}">Niveau ${e.lvl}</span><div style="font-size:13px;margin-top:4px">${e.title}</div><div class="hint">${TYPE_LABEL[e.type]} ${progress[e.id]==='done'?'· ✅ réussi':progress[e.id]==='seen'?'· 👁 solution vue':''}</div></div>`).join('')}</div>
+      <div class="btns"><button class="b primary" onclick="go('${c.id}','${list[0].id}')">Commencer la série</button></div></div>`;
+    return;
+  }
+  const ex=EX.find(e=>e.id===current.ex);
+  renderExercise(main,ex);
+}
+
+/* ---------- Rappels ---------- */
+function miniChrono(inp,out,labelIn,labelOut,colOut){
+  const n=inp.length, cw=16, W=70+n*cw, H=74;
+  const path=(arr,y0)=>{let d='';arr.forEach((v,i)=>{const y=v?y0:y0+18;const x=60+i*cw;d+=(i?'L':'M')+x+' '+y+'L'+(x+cw)+' '+y;});return d;};
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><text x="54" y="16" text-anchor="end" font-size="11" font-family="Consolas,monospace" fill="#1d6fd1" font-weight="600">${labelIn}</text><path d="${path(inp,8)}" fill="none" stroke="#1d6fd1" stroke-width="2"/><text x="54" y="52" text-anchor="end" font-size="11" font-family="Consolas,monospace" fill="${colOut}" font-weight="600">${labelOut}</text><path d="${path(out,44)}" fill="none" stroke="${colOut}" stroke-width="2"/></svg>`;
+}
+function renderRappel(main){
+  const i=[0,0,1,1,1,1,1,0,0,0,1,1,0,0];
+  const fiches=[
+   {t:'XIC — Examine If Closed',sym:'—| |—',txt:['Contact « normalement ouvert » du programme.','Laisse passer quand le tag vaut <b>1</b>.','<span class="tag">XIC Start_PB</span>, <span class="tag">XIC Timer1.DN</span>, <span class="tag">XIC Local:0:I.Data.3</span>'],ch:miniChrono(i,i,'Tag','XIC','#16a34a')},
+   {t:'XIO — Examine If Open',sym:'—|/|—',txt:['Contact « normalement fermé » du programme.','Laisse passer quand le tag vaut <b>0</b>.','Souvent utilisé pour un arrêt ou une condition de blocage : <span class="tag">XIO Stop_PB</span>.'],ch:miniChrono(i,i.map(v=>v?0:1),'Tag','XIO','#16a34a')},
+   {t:'OTE — Output Energize',sym:'—( )—',txt:['Écrit 1 si la ligne est vraie, <b>0 sinon</b>.','Aucune mémoire : la sortie <b>perd son état</b> dès que la condition tombe.','Un même tag ne doit avoir qu\'<b>une seule</b> OTE dans le programme.'],ch:miniChrono(i,i,'Cond.','OTE','#e8731a')},
+   {t:'OTL / OTU — Latch / Unlatch',sym:'—(L)— —(U)—',txt:['<b>OTL</b> : met le tag à 1 et le <b>garde</b> à 1 (rémanent).','<b>OTU</b> : remet le tag à 0 et le garde à 0.','Toujours en <b>paire</b> sur le même tag ; si les deux sont vraies, <b>la dernière ligne exécutée gagne</b>.'],ch:miniChrono([0,1,0,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,0,0,0,0,0],'Set','OTL','#e8731a')+'<div class="hint">(OTU vrai à t = 9)</div>'},
+   {t:'TON — Timer On Delay',sym:'[TON]',txt:['Temporise à la <b>montée</b> de la ligne. <span class="tag">.PRE</span> en ms.','<span class="tag">.EN</span> = ligne vraie · <span class="tag">.TT</span> = en train de compter · <span class="tag">.DN</span> = 1 quand <span class="tag">.ACC ≥ .PRE</span>.','Ligne fausse → <span class="tag">.ACC = 0</span>, .EN .TT .DN = 0. Pas de cumul entre deux impulsions.'],ch:miniChrono([0,0,1,1,1,1,1,1,1,0,0,0,1,1],[0,0,0,0,0,1,1,1,1,0,0,0,0,0],'Ligne','.DN','#7c3aed')+'<div class="hint">PRE = 3000 ms</div>'},
+   {t:'TOF — Timer Off Delay',sym:'[TOF]',txt:['Temporise à la <b>descente</b> de la ligne.','Ligne vraie → <span class="tag">.EN = 1</span>, <span class="tag">.DN = 1</span> <b>tout de suite</b>, <span class="tag">.ACC = 0</span>.','Ligne fausse → <span class="tag">.TT = 1</span>, .ACC compte ; quand <span class="tag">.ACC ≥ .PRE</span> : .DN = 0, .TT = 0.'],ch:miniChrono([0,0,1,1,1,1,0,0,0,0,0,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0,0,0],'Ligne','.DN','#7c3aed')+'<div class="hint">PRE = 3000 ms</div>'},
+  ];
+  const done=EX.filter(e=>progress[e.id]==='done').length;
+  main.innerHTML=`<div class="card"><h2>Bienvenue</h2>
+   <p>Entraîne-toi à lire une <b>ligne</b> de logique à relais (Studio 5000) et à tracer le <b>chronogramme</b> des sorties. ${EX.length} exercices, du plus simple au plus combiné. Le pas de temps est de <b>1 s</b> ; les <span class="tag">.PRE</span> sont en millisecondes comme dans Logix.</p>
+   <div class="resume"><div class="k"><b>${EX.length}</b>exercices</div><div class="k"><b>${done}</b>réussis</div><div class="k"><b>4</b>types : tracer, compléter, choisir, prédire</div><div class="k"><b>∞</b>simulateur animé par exercice</div></div>
+   <div class="btns"><button class="b primary" onclick="go('xic','${EX[0].id}')">Commencer l\'exercice 1</button><button class="b ghost" onclick="if(confirm('Effacer toute la progression ?')){progress={};saveProgress();renderNav();updateScore();render();}">Remettre le score à zéro</button></div>
+   <p class="hint">Comment faire : clique (ou glisse) sur les cases d\'une sortie pour la mettre à 1 ou à 0, puis <b>Valider</b>. Les segments corrects deviennent verts, les erreurs rouges. Le bouton <b>Simuler</b> te laisse actionner les entrées toi-même et voir l\'échelle s\'énergiser.</p></div>
+   <div class="card"><h2>Fiches de rappel</h2><div class="fiches">${fiches.map(f=>`<div class="fiche"><h3>${f.t} <span class="tag" style="font-size:12px">${f.sym}</span></h3>${f.ch}<ul>${f.txt.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
+   <p class="hint" style="margin-top:12px">Conventions Logix : tags nommés (<span class="tag">Start_PB</span>, <span class="tag">Local:1:O.Data.0</span>), temporisateurs de type <span class="tag">TIMER</span> (<span class="tag">Timer1.PRE</span>, <span class="tag">.ACC</span>, <span class="tag">.EN</span>, <span class="tag">.TT</span>, <span class="tag">.DN</span>). Pas d\'adresses de fichiers (I:0/0, T4:0…).</p></div>`;
+}
+
+/* ---------- Exercice ---------- */
+let cur=null; // état de l'exercice en cours
+function renderExercise(main,ex){
+  const sim=simulate(ex);
+  cur={ex,sim,user:{},validated:false,mcqSel:null,predSel:{},drag:undefined};
+  const inputs=Object.keys(ex.inputs);
+  let consigne='';
+  if(ex.type==='trace') consigne=`Trace l\'état des sorties <b>${ex.show.map(t=>`<span class="tag">${t}</span>`).join(', ')}</b> à chaque seconde, à partir des entrées données et de l\'échelle ci-dessus. Clique sur une case pour la faire passer à 1 (haut) ou 0 (bas).`;
+  if(ex.type==='complete') consigne=`La ligne <b>${ex.given.map(t=>`<span class="tag">${t}</span>`).join(', ')}</b> est déjà tracée et correcte. Complète les autres : <b>${ex.show.filter(t=>!ex.given.includes(t)).map(t=>`<span class="tag">${t}</span>`).join(', ')}</b>.`;
+  if(ex.type==='mcq') consigne=`Parmi les trois chronogrammes proposés, lequel est celui de <b><span class="tag">${ex.mcq.row}</span></b> ?`;
+  if(ex.type==='predict') consigne=`Pour chaque instant demandé, indique l\'état du tag (0 ou 1, ou la valeur de .ACC). Lis les entrées sur le chronogramme.`;
+  if(ex.consigne) consigne=ex.consigne;
+  main.innerHTML=`<div class="card">
+    <div><span class="badge">Exercice ${ex.n} / ${EX.length}</span><span class="badge lvl${ex.lvl}">Niveau ${ex.lvl}</span><span class="badge" style="background:#f1f5f9;color:#334155">${TYPE_LABEL[ex.type]}</span></div>
+    <h2 style="margin-top:8px">${ex.title}</h2>
+    <div class="ladder" id="ladder">${ladderSVG(ex,false,null)}</div>
+    <div class="consigne">${consigne}</div>
+    <div id="work"></div>
+    <div class="btns">
+      <button class="b primary" id="btnValid" onclick="validate()">Valider</button>
+      <button class="b ghost" onclick="showSolution()">Voir la solution</button>
+      <button class="b ghost" onclick="replay()">Rejouer</button>
+      <button class="b ghost" onclick="toggleSim()">▶ Simuler cette échelle</button>
+      <button class="b" onclick="nextEx()">Exercice suivant →</button>
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="sim" id="sim"></div>
+  </div>`;
+  bindCells(document.getElementById('work'));
+  renderWork();
+}
+function rowsFor(ex){ return (ex.type==='mcq'||ex.type==='predict') ? [] : ex.show; }
+function renderWork(){
+  const {ex,sim}=cur; const work=document.getElementById('work');
+  const inputs=Object.keys(ex.inputs);
+  if(ex.type==='trace'||ex.type==='complete'){
+    const given=ex.given||[];
+    ex.show.forEach(t=>{ if(!(t in cur.user)) cur.user[t]= given.includes(t)? sim[t].slice() : new Array(N).fill(0); });
+    const rows=[...inputs.map(t=>({tag:t,data:sim[t],editable:false})), ...ex.show.map(t=>({tag:t,data:cur.user[t],editable:!given.includes(t),locked:given.includes(t)||cur.validated,verdict:cur.verdict?cur.verdict[t]:null}))];
+    work.innerHTML=`<div class="chrono">${chronoSVG(ex,rows)}</div>`;
+  } else if(ex.type==='mcq'){
+    const rows=inputs.map(t=>({tag:t,data:sim[t],editable:false}));
+    const opts=mcqOptions(ex,sim);
+    cur.opts=opts;
+    work.innerHTML=`<div class="chrono">${chronoSVG(ex,rows)}</div><div class="mcq">${opts.map((o,i)=>`<div class="opt ${cur.mcqSel===i?'sel':''} ${cur.validated?(o.correct?'good':(cur.mcqSel===i?'wrong':'')):''}" onclick="pickMcq(${i})"><b>Proposition ${'ABC'[i]}</b><div class="chrono" style="margin:0">${chronoSVG(ex,[{tag:ex.mcq.row,data:o.data,editable:false}])}</div></div>`).join('')}</div>`;
+  } else if(ex.type==='predict'){
+    const rows=inputs.map(t=>({tag:t,data:sim[t],editable:false}));
+    work.innerHTML=`<div class="chrono">${chronoSVG(ex,rows)}</div><div class="predict">${ex.predict.map((q,i)=>{
+      const opts=q.options||[0,1]; const corr=sim[q.tag][q.t]; const sel=cur.predSel[i];
+      return `<div class="q"><span>À <b>t = ${q.t} s</b>, <span class="tag">${q.tag}</span> = ?</span>${opts.map(o=>`<button class="${sel===o?'sel':''} ${cur.validated?(o===corr?'good':(sel===o?'wrong':'')):''}" onclick="pickPred(${i},${o})">${o}</button>`).join('')}${cur.validated?`<span class="verdict">${sel===corr?'✅':'❌ réponse : '+corr}</span>`:''}</div>`;}).join('')}</div>`;
+  }
+}
+function bindCells(root){
+  const paint=(el)=>{ if(!el||!(el.classList&&el.classList.contains('cell'))) return; const ri=+el.dataset.row, t=+el.dataset.t; const rowTag=rowTagAt(ri); if(!rowTag||cur.validated) return; if(cur.drag===null){ cur.drag= cur.user[rowTag][t]?0:1; cur.dragRow=rowTag; } if(rowTag!==cur.dragRow) return; if(cur.user[rowTag][t]!==cur.drag){ cur.user[rowTag][t]=cur.drag; renderWork(); } };
+  root.addEventListener('pointerdown',e=>{ if(!e.target.classList||!e.target.classList.contains('cell')) return; cur.drag=null; paint(e.target); e.preventDefault(); });
+  root.addEventListener('pointermove',e=>{ if(cur.drag===null||cur.drag===undefined) return; paint(document.elementFromPoint(e.clientX,e.clientY)); });
+  document.addEventListener('pointerup',()=>{ if(cur) cur.drag=null; });
+  document.addEventListener('pointercancel',()=>{ if(cur) cur.drag=null; });
+}
+function rowTagAt(ri){ const inputs=Object.keys(cur.ex.inputs); const idx=ri-inputs.length; return idx>=0?cur.ex.show[idx]:null; }
+function pickMcq(i){ if(cur.validated) return; cur.mcqSel=i; renderWork(); }
+function pickPred(i,v){ if(cur.validated) return; cur.predSel[i]=v; renderWork(); }
+
+function mcqOptions(ex,sim){
+  const corr=sim[ex.mcq.row]; const inp=sim[Object.keys(ex.inputs)[0]];
+  const same=(a,b)=>a.every((v,i)=>v===b[i]);
+  const cands=[
+    corr.map((v,i)=>i===0?0:corr[i-1]),            // décalé +1
+    corr.map((v,i)=>i===N-1?corr[i]:corr[i+1]),    // décalé -1
+    inp.slice(),                                   // recopie de l'entrée
+    inp.map(v=>v?0:1),                             // inverse de l'entrée
+    (()=>{let on=0;return corr.map(v=>{if(v)on=1;return on;});})(), // verrouillé
+    corr.map(v=>v?0:1),                            // inverse
+    corr.map((v,i)=>i<2?0:corr[i-2]),              // décalé +2
+  ];
+  const out=[{data:corr,correct:true}];
+  for(const c of cands){ if(out.length>=3) break; if(!out.some(o=>same(o.data,c))) out.push({data:c,correct:false}); }
+  // mélange déterministe
+  const seed=ex.n*7919; const order=[0,1,2].sort((a,b)=>((a*seed)%17)-((b*seed)%17));
+  return order.map(i=>out[i]);
+}
+
+/* ---------- Validation ---------- */
+function validate(){
+  const {ex,sim}=cur; const fb=document.getElementById('fb'); let ok=true; let details=[];
+  if(ex.type==='trace'||ex.type==='complete'){
+    cur.verdict={};
+    ex.show.forEach(t=>{ cur.verdict[t]=sim[t].map((v,i)=>v===cur.user[t][i]); const bad=cur.verdict[t].map((b,i)=>b?null:i).filter(x=>x!==null); if(bad.length){ ok=false; details.push(`<span class="tag">${t}</span> : erreur à t = ${bad.slice(0,8).join(', ')}${bad.length>8?'…':''} s (attendu ${bad.slice(0,8).map(i=>sim[t][i]).join(', ')})`); } });
+  } else if(ex.type==='mcq'){
+    if(cur.mcqSel===null){ fb.className='feedback info'; fb.innerHTML='Choisis d\'abord une proposition.'; return; }
+    ok=cur.opts[cur.mcqSel].correct; if(!ok) details.push(`La bonne réponse était la proposition ${'ABC'[cur.opts.findIndex(o=>o.correct)]}.`);
+  } else if(ex.type==='predict'){
+    if(Object.keys(cur.predSel).length<ex.predict.length){ fb.className='feedback info'; fb.innerHTML='Réponds à toutes les questions avant de valider.'; return; }
+    ex.predict.forEach((q,i)=>{ const corr=sim[q.tag][q.t]; if(cur.predSel[i]!==corr){ ok=false; details.push(`t = ${q.t} s : <span class="tag">${q.tag}</span> = ${corr}`); } });
+  }
+  cur.validated=true; renderWork();
+  fb.className='feedback '+(ok?'ok':'bad');
+  fb.innerHTML=(ok?'<b>✅ Bravo, tout est juste !</b> ':'<b>❌ Pas tout à fait.</b> ')+`<div style="margin-top:6px">${ex.explain}</div>`+(details.length?`<ul>${details.map(d=>`<li>${d}</li>`).join('')}</ul>`:'');
+  if(ok) setStatus(ex.id,'done'); else if(!progress[ex.id]) {}
+  document.getElementById('btnValid').disabled=true;
+}
+function showSolution(){
+  const {ex,sim}=cur;
+  if(ex.type==='trace'||ex.type==='complete'){ ex.show.forEach(t=>cur.user[t]=sim[t].slice()); cur.verdict={}; ex.show.forEach(t=>cur.verdict[t]=new Array(N).fill(true)); }
+  if(ex.type==='mcq'){ cur.mcqSel=cur.opts.findIndex(o=>o.correct); }
+  if(ex.type==='predict'){ ex.predict.forEach((q,i)=>cur.predSel[i]=sim[q.tag][q.t]); }
+  cur.validated=true; renderWork();
+  const fb=document.getElementById('fb'); fb.className='feedback info'; fb.innerHTML='<b>Solution affichée.</b> '+ex.explain+timerTable(ex,sim);
+  if(progress[ex.id]!=='done') setStatus(ex.id,'seen');
+  document.getElementById('btnValid').disabled=true;
+}
+function timerTable(ex,sim){
+  const tm=Object.keys(sim).filter(k=>k.endsWith('.ACC')); if(!tm.length) return '';
+  return `<div style="margin-top:8px;font-size:12px;overflow:auto"><table style="border-collapse:collapse;font-family:Consolas,monospace"><tr><td style="padding:2px 6px;color:#6b7280">t (s)</td>${sim[tm[0]].map((v,i)=>`<td style="padding:2px 5px;color:#6b7280;text-align:center">${i}</td>`).join('')}</tr>${tm.map(k=>`<tr><td style="padding:2px 6px;color:#7c3aed;font-weight:700">${k}</td>${sim[k].map(v=>`<td style="padding:2px 5px;text-align:center;border-top:1px solid #eee">${v}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+function replay(){ if(progress[cur.ex.id]==='seen') setStatus(cur.ex.id,'reset'); stopSim(); renderExercise(document.getElementById('main'),cur.ex); }
+
+/* ============================================================
+   9. SIMULATEUR ANIMÉ
+   ============================================================ */
+let S=null; // état sim
+function toggleSim(){ const el=document.getElementById('sim'); if(el.classList.contains('open')){ stopSim(); el.classList.remove('open'); el.innerHTML=''; return; } el.classList.add('open'); startSimUI(); }
+function startSimUI(){
+  const ex=cur.ex; const inputs=Object.keys(ex.inputs);
+  const outs=[...collectTags(ex).filter(t=>!(t in ex.inputs))];
+  const tmrs=ex.rungs.filter(r=>r.out.type==='TON'||r.out.type==='TOF').map(r=>r.out.tag);
+  const rowsList=[...inputs,...outs,...tmrs.flatMap(t=>[t+'.TT',t+'.DN'])];
+  S={st:makeState(ex),iv:{},t:0,hist:{},running:false,timer:null,rows:rowsList};
+  inputs.forEach(k=>S.iv[k]=0); rowsList.forEach(k=>S.hist[k]=[]);
+  const el=document.getElementById('sim');
+  el.innerHTML=`<h3 style="margin:0 0 6px;color:var(--accent)">Simulation animée <span class="hint">— bascule les entrées, regarde l\'échelle s\'énergiser (vert) et le .ACC monter</span></h3>
+   <div class="inputs">${inputs.map(k=>`<span class="sw" id="sw_${k}" onclick="simToggle('${k}')"><span class="dot"></span>${k} = <b id="swv_${k}">0</b></span>`).join('')}</div>
+   <div class="btns" style="margin:4px 0"><button class="b primary" id="simRun" onclick="simRun()">▶ Démarrer</button><button class="b ghost" onclick="simStep()">Pas +1 s</button><button class="b ghost" onclick="simReset()">Réinitialiser</button><span class="time" style="align-self:center;margin-left:8px">t = <span id="simT">0</span> s</span></div>
+   <div class="ladder" id="simLadder"></div>
+   <div class="chrono" id="simChrono"></div>`;
+  simDraw();
+}
+function simToggle(k){ if(!S) return; S.iv[k]=S.iv[k]?0:1; const sw=document.getElementById('sw_'+k); sw.classList.toggle('on',!!S.iv[k]); document.getElementById('swv_'+k).textContent=S.iv[k]; if(!S.running) simDraw(true); }
+function simTick(){
+  stepState(S.st,cur.ex,S.iv); S.t++;
+  S.rows.forEach(k=>{ S.hist[k].push(readTag(S.st,k)?1:0); if(S.hist[k].length>N) S.hist[k].shift(); });
+  simDraw();
+}
+function simStep(){ if(!S) return; simTick(); }
+function simRun(){ if(!S) return; S.running=!S.running; document.getElementById('simRun').textContent=S.running?'⏸ Pause':'▶ Démarrer'; if(S.running){ S.timer=setInterval(simTick,600); } else { clearInterval(S.timer); } }
+function simReset(){ if(!S) return; clearInterval(S.timer); const ex=cur.ex; S.st=makeState(ex); S.t=0; S.running=false; S.rows.forEach(k=>S.hist[k]=[]); Object.keys(S.iv).forEach(k=>{S.iv[k]=0; document.getElementById('sw_'+k).classList.remove('on'); document.getElementById('swv_'+k).textContent='0';}); document.getElementById('simRun').textContent='▶ Démarrer'; simDraw(); }
+function stopSim(){ if(S&&S.timer) clearInterval(S.timer); S=null; }
+function simDraw(previewOnly){
+  if(!S) return;
+  // calcule le flux de puissance avec les entrées actuelles sans avancer le temps (dt=0, copie d'état)
+  const st=S.st; const ex=cur.ex;
+  Object.keys(S.iv).forEach(k=>st.tags[k]=S.iv[k]);
+  // un scan "à blanc" avec dt=0 pour colorer (n'avance pas les temporisateurs)
+  const snap=JSON.stringify({tags:st.tags,timers:st.timers});
+  scan(st,ex,0);
+  const svg=ladderSVG(ex,true,st);
+  const back=JSON.parse(snap); st.tags=back.tags; st.timers=back.timers;
+  document.getElementById('simLadder').innerHTML=svg;
+  document.getElementById('simT').textContent=S.t;
+  const rows=S.rows.map(k=>{ const h=S.hist[k]; const data=new Array(N).fill(0); h.forEach((v,i)=>data[i]=v); return {tag:k,data,editable:false}; });
+  const start=Math.max(0,S.t-N);
+  let svgc=chronoSVG(ex,rows);
+  // renumérote l'axe du temps pour défiler
+  svgc=svgc.replace(/<text x="(\d+(?:\.\d+)?)" y="(\d+)" text-anchor="middle" font-size="11" fill="#6b7280">(\d+)<\/text>/g,(m,x,y,n)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="11" fill="#6b7280">${start+ +n}</text>`);
+  document.getElementById('simChrono').innerHTML=svgc;
+}
+
+/* ============================================================
+   10. DÉMARRAGE
+   ============================================================ */
+renderNav(); updateScore(); render();
+</script>
+</body>
+</html>
