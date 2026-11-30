@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programmation en diagramme fonctionnel en séquence (SFC) — RSLogix / Studio 5000</title>
+<style>
+  :root { --ink:#1d2430; --muted:#5a6475; --accent:#b4451f; --bg:#fbfaf7; --card:#ffffff; --line:#e3ddd3; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Georgia, "Times New Roman", serif; color:var(--ink); background:var(--bg); line-height:1.65; }
+  header { background:var(--ink); color:#f4efe6; padding:48px 20px 40px; }
+  header .wrap { max-width:860px; margin:0 auto; }
+  header h1 { font-size:2.1rem; line-height:1.2; margin:0 0 12px; font-weight:normal; }
+  header p { margin:0; color:#cfc6b8; font-size:1.05rem; }
+  .kicker { font-family: Helvetica, Arial, sans-serif; letter-spacing:.14em; text-transform:uppercase; font-size:.75rem; color:#e0a071; margin-bottom:14px; }
+  main { max-width:860px; margin:0 auto; padding:36px 20px 70px; }
+  h2 { font-family: Helvetica, Arial, sans-serif; font-size:1.35rem; margin:44px 0 12px; color:var(--accent); border-bottom:2px solid var(--line); padding-bottom:6px; }
+  h3 { font-family: Helvetica, Arial, sans-serif; font-size:1.05rem; margin:26px 0 8px; }
+  p { margin:0 0 14px; }
+  figure { margin:22px 0 28px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  figure img { max-width:100%; height:auto; display:block; margin:0 auto; }
+  figcaption { font-family: Helvetica, Arial, sans-serif; font-size:.82rem; color:var(--muted); margin-top:10px; text-align:center; }
+  .note { background:#fff6ec; border-left:4px solid var(--accent); padding:12px 16px; margin:18px 0; font-size:.97rem; }
+  .source { font-family: Helvetica, Arial, sans-serif; font-size:.85rem; color:var(--muted); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:28px; }
+  code { font-family: Consolas, Menlo, monospace; background:#efeae1; padding:1px 5px; border-radius:3px; font-size:.92em; }
+  ul { padding-left:22px; } li { margin-bottom:6px; }
+  table { border-collapse:collapse; width:100%; margin:14px 0 24px; font-family: Helvetica, Arial, sans-serif; font-size:.93rem; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#efeae1; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; font-family: Helvetica, Arial, sans-serif; padding:20px; border-top:1px solid var(--line); }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker">Automates programmables · Allen-Bradley · IEC 61131-3</div>
+    <h1>Programmation en diagramme fonctionnel en séquence (SFC) dans RSLogix / Studio 5000</h1>
+    <p>Un langage graphique pensé pour les séquences : étapes, transitions et actions, avec le texte structuré en renfort.</p>
+  </div>
+</header>
+
+<main>
+  <div class="source">
+    Adaptation en français, pour les cours de Bassam Kattan, du tutoriel anglais de Jacques Venter publié sur SolisPLC :
+    <a href="https://www.solisplc.com/tutorials/sequential-function-chart-sfc-programming" target="_blank" rel="noopener">Sequential Function Chart (SFC) Programming</a>.
+    Les captures d'écran proviennent de l'article original et sont laissées en anglais.
+  </div>
+
+  <h2>1. Introduction</h2>
+  <p>La norme IEC 61131-3 définit trois langages graphiques pour les automates : le diagramme en échelle (ladder), le diagramme de blocs fonctionnels (FBD) et le diagramme fonctionnel en séquence, ou SFC (<em>Sequential Function Chart</em>). Au Québec et en Europe, on connaît surtout ce dernier sous le nom de <strong>Grafcet</strong>, dont il est directement issu.</p>
+  <p>Dans la pratique, la plupart des programmeurs écrivent leurs séquences en ladder, ligne après ligne, et le SFC reste peu utilisé. C'est dommage : quand un procédé se déroule par étapes (remplir, chauffer, vidanger, rincer…), le SFC se lit comme un organigramme. On voit d'un coup d'œil où en est la machine et ce qui doit se produire pour qu'elle passe à l'étape suivante.</p>
+  <p>Ce document présente le SFC tel qu'on le trouve dans RSLogix 5000 / Studio 5000 d'Allen-Bradley : l'interface, les éléments de base, les branchements, puis les forces et les limites de ce langage.</p>
+
+  <h2>2. L'interface SFC dans RSLogix 5000</h2>
+  <p>Une routine SFC se crée comme n'importe quelle autre routine : clic droit sur le programme, <em>New Routine</em>, puis on choisit le type <em>Sequential Function Chart</em> et on lui donne un nom.</p>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f823d60dc4a8_610034f13b7d68f75d7b5c6c_Screenshot%25202021-07-27%2520at%252018.31.04.png" alt="Creating a Sequential Function Chart Routine">
+    <figcaption>Creating a Sequential Function Chart Routine</figcaption>
+  </figure>
+  <p>L'éditeur qui s'ouvre ressemble à une feuille quadrillée : chaque élément occupe une case du quadrillage, un peu comme dans un tableur. La barre d'outils du haut permet de :</p>
+  <ul>
+    <li>basculer entre les vues (<em>Original</em>, <em>Pending Edits</em>, <em>Test Edits</em>, <em>Routine Overview</em>) ;</li>
+    <li>afficher ou masquer le quadrillage et les limites de feuille ;</li>
+    <li>activer le défilement automatique vers l'étape active quand l'automate est en ligne — très pratique pour suivre une séquence en marche.</li>
+  </ul>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f86e430dc4ac_6100355a0746a84be30563d5_Screenshot%25202021-07-27%2520at%252018.33.08.png" alt="Sequential Function Chart Interface in RSLogix 5000">
+    <figcaption>Sequential Function Chart Interface in RSLogix 5000</figcaption>
+  </figure>
+  <p>Petit détail à connaître : dans la fenêtre de références croisées (<em>Cross Reference</em>), l'emplacement d'un tag utilisé dans un SFC est donné par ses coordonnées dans le quadrillage, et non par un numéro de ligne comme en ladder.</p>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f83f0c0dc4a9_61003304a1d5b0b319322c14_-F2jV468VmXDaBgtLTGZMag3VnbsCYFtnxC44LjuMHnVFvPCD2NAHLXURpuZGcqYx5U7Y0kLVyO_3ZgzXNXAYRaz6uTtRiR1YJx-Nv94iLmu_kr09xJj73fhGRKsXEL9gdh6T08.png" alt="Cross Reference window">
+    <figcaption>Cross Reference window displaying reference results of grid structure location in RSLogix 5000</figcaption>
+  </figure>
+
+  <h2>3. Les éléments de base</h2>
+
+  <h3>3.1 L'étape (<em>Step</em>)</h3>
+  <p>L'étape est la brique principale du SFC. Chaque étape est en réalité un tag de type <code>SFC_STEP</code>, une structure qui contient tout ce qu'il faut pour la gérer : son état (active ou non), un temporisateur intégré, un compteur, et plusieurs bits d'état. On accède à ces membres comme à n'importe quelle structure, par exemple <code>Step_000.PRE</code> pour la valeur de présélection du temporisateur, ou <code>Step_000.T</code> pour le temps écoulé depuis son activation.</p>
+  <p>Un double-clic sur l'étape (ou un clic droit → <em>Step Properties</em>) ouvre sa fenêtre de propriétés, où l'on règle entre autres la présélection du temporisateur et les alarmes de durée.</p>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f8403b0dc4a0_610035a42857ba607b2ea160_Screenshot%25202021-07-27%2520at%252018.34.25.png" alt="Step Properties Window in RSLogix 5000">
+    <figcaption>Step Properties Window in RSLogix 5000</figcaption>
+  </figure>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f884b60dc4ab_610035dd4ac6b983a2afb1c7_Screenshot%25202021-07-27%2520at%252018.35.21.png" alt="Popup when right-clicking on Step element">
+    <figcaption>Popup when right-clicking on Step element in RSLogix 5000</figcaption>
+  </figure>
+
+  <h3>3.2 L'action (<em>Action</em>)</h3>
+  <p>Une étape ne fait rien par elle-même : ce sont ses actions qui commandent les sorties. On ajoute une action à une étape par clic droit → <em>Add Action</em>. Chaque action est un tag <code>SFC_ACTION</code> et son contenu s'écrit en <strong>texte structuré</strong> (ST) : affectations, appels d'instructions, calculs. L'action s'exécute tant que l'étape est active (selon le qualificatif choisi, par exemple N, P, L, D…).</p>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f852230dc49e_610033050fe39f6b07f2f4cb_KIgQty-aa1qR7vAD96Qhk18tXuo8Hm3GzazemsW42qoHqRnHPcm-Tc08x5Hs8x_gtSuvb4y3d1HUkrq0hdGz1HEwwG_xhDa3kDH9sCcYgsGNce6HP05K6gCllfv-XB-xuFLAreM.png" alt="Action Element added to Step element">
+    <figcaption>Action Element added to Step element in RSLogix 5000</figcaption>
+  </figure>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f80c410dc4a2_6100361bdaeb16bd38546d80_Screenshot%25202021-07-27%2520at%252018.36.13.png" alt="Structured Text in Action Element">
+    <figcaption>Structured Text in Action Element in RSLogix 5000</figcaption>
+  </figure>
+
+  <h3>3.3 La transition (<em>Transition</em>)</h3>
+  <p>Entre deux étapes se trouve toujours une transition. C'est un tag de type <code>BOOL</code> dont la valeur est calculée par une expression en texte structuré : capteur atteint, temporisateur écoulé, condition combinée… Dès que l'expression devient vraie, l'étape précédente se désactive et la suivante s'active. C'est exactement la règle d'évolution du Grafcet.</p>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f8ed500dc49c_61003651691b462a1fec8eb2_Screenshot%25202021-07-27%2520at%252018.37.05.png" alt="Transition Element in RSLogix 5000">
+    <figcaption>Transition Element in RSLogix 5000</figcaption>
+  </figure>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f853850dc49b_61003304ec60a73f44b191c7_LP9L_Ezh9WiplzmmxOAhUX5Lw-ZM5gzW2Xfr6rqm3n0qfjuFKpWUiGMiimq_nIA43C5tkTJcPEN3FbnAYCql98anE7KTrJaRSOpx5ClDZlgbAkCMM10Oa-0ndYftPc31q1Rhma4.png" alt="Structured Text in Transition Element">
+    <figcaption>Structured Text in Transition Element in RSLogix 5000</figcaption>
+  </figure>
+
+  <div class="note">
+    <strong>Repère pour les étudiants :</strong> étape = « où en est-on », action = « qu'est-ce qu'on fait pendant ce temps », transition = « qu'est-ce qui doit arriver pour passer à la suite ».
+  </div>
+
+  <h2>4. Branchements et autres éléments</h2>
+  <p>Une séquence réelle n'est pas toujours une simple ligne droite. La barre d'outils SFC offre plusieurs structures pour la faire diverger, converger ou boucler.</p>
+
+  <h3>4.1 Divergence simultanée (<em>Simultaneous Branch Diverge</em>)</h3>
+  <p>Après une seule transition, plusieurs étapes s'activent <strong>en même temps</strong> et s'exécutent en parallèle. On la reconnaît à sa double barre horizontale. Exemple : à la fin du remplissage, on lance en parallèle le chauffage et l'agitation.</p>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f859e30dc4a3_610036b84031358992b2f9c1_Screenshot%25202021-07-27%2520at%252018.38.56.png" alt="Simultaneous Branch Diverge on the SFC Toolbar">
+    <figcaption>Simultaneous Branch Diverge selection on the SFC Toolbar in RSLogix 5000</figcaption>
+  </figure>
+
+  <h3>4.2 Divergence en sélection (<em>Selection Branch Diverge</em>)</h3>
+  <p>Après une étape, plusieurs transitions sont proposées, mais <strong>une seule</strong> branche sera suivie : celle dont la transition devient vraie en premier. Barre simple. Exemple : selon le choix de recette, on part vers la branche « produit A » ou « produit B ».</p>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f8aa190dc4a6_6100371f824aaa5145f900fd_Screenshot%25202021-07-27%2520at%252018.40.40.png" alt="Selection Branch Diverge on the SFC Toolbar">
+    <figcaption>Selection Branch Diverge on the SFC Toolbar in RSLogix 5000</figcaption>
+  </figure>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f80a400dc49d_61003305ed607b781747d66a_suwCMKgmB8WexKToHRsNKv2JeKhDPC9SYfhN2S8L4gnsNC2Jbz6BeVu-rcEcnpcBOTeSHg3krYmpZD2rPAhyM3IOUaEV87VlbuwXMAxgcQWY_yCbx54Z0HFXDA9qR44xrSYSSR0.png" alt="Multiple Steps and multiple transitions example">
+    <figcaption>Multiple Steps and multiple transitions example on SFC in RSLogix 5000</figcaption>
+  </figure>
+
+  <h3>4.3 Les convergences</h3>
+  <p>Ce qui diverge doit converger. On sélectionne les éléments à regrouper, puis on clique sur <em>Converge Selected SFC Elements</em>. Il existe deux formes :</p>
+  <table>
+    <tr><th>Type</th><th>Ce qui se passe</th><th>Va avec</th></tr>
+    <tr><td>Convergence générale (sélection)</td><td>Plusieurs transitions mènent à une même étape ; dès que l'une d'elles est vraie, l'étape s'active.</td><td>Divergence en sélection</td></tr>
+    <tr><td>Convergence simultanée</td><td>Plusieurs étapes parallèles partagent une seule transition de sortie ; elles doivent toutes être actives pour que la suite s'enclenche.</td><td>Divergence simultanée</td></tr>
+  </table>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f863e40dc4a5_61003749daeb163027547894_Screenshot%25202021-07-27%2520at%252018.41.25.png" alt="Converge Selected SFC Element — general convergence">
+    <figcaption>Converge Selected SFC Element on the SFC Toolbar in RSLogix 5000 (general convergence)</figcaption>
+  </figure>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f852d30dc4aa_610037701e1a7d6f7076cecd_Screenshot%25202021-07-27%2520at%252018.42.07.png" alt="Converge Selected SFC Element — simultaneous convergence">
+    <figcaption>Converge Selected SFC Element on the SFC Toolbar in RSLogix 5000 (simultaneous convergence)</figcaption>
+  </figure>
+
+  <h3>4.4 Boucles, arrêt et commentaires</h3>
+  <ul>
+    <li><strong>Boucle :</strong> une transition peut renvoyer vers une étape située plus haut dans le diagramme. C'est ainsi qu'on fait tourner un cycle en continu (retour à l'étape initiale après la dernière étape).</li>
+    <li><strong>Élément d'arrêt (<em>Add Stop</em>) :</strong> un tag <code>SFC_STOP</code> qui termine proprement la séquence. Utile pour une fin de cycle ou une branche d'arrêt d'urgence.</li>
+    <li><strong>Zone de texte :</strong> un clic droit dans l'éditeur permet d'ajouter une boîte de commentaire pour documenter le diagramme directement dans la routine.</li>
+  </ul>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f88ba10dc4a7_6100379f8594ce491cf05c78_Screenshot%25202021-07-27%2520at%252018.42.51.png" alt="The Add Stop Element on the SFC Toolbar">
+    <figcaption>The Add Stop Element on the SFC Toolbar in RSLogix 5000</figcaption>
+  </figure>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f87aa40dc49f_610036ea02f1de260046358f_Screenshot%25202021-07-27%2520at%252018.39.49.png" alt="Add Text Box for Comments on SFC">
+    <figcaption>Add Text Box for Comments on SFC in RSLogix 5000</figcaption>
+  </figure>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f8a1740dc4a4_61003306065ef43b6e078cd8_xnP-we0JLjLflJbueAfs19tgMS5crbSrcfCFMJxe8NTfQhq8xU00XBvjFcdzV_-_nv3qZiUfwQd_Vm77pCCjZAvQnZAoYVCdrY9RpMmZcDpVY2CJUR1YayUXbxlrmI3NICsqRvQ.png" alt="Popup after right click in SFC Editor">
+    <figcaption>Popup that appears after right click in SFC Editor in RSLogix 5000</figcaption>
+  </figure>
+
+  <h3>4.5 Personnaliser le nom des éléments</h3>
+  <p>Par défaut, RSLogix nomme les éléments <code>Step_000</code>, <code>Tran_000</code>, <code>Action_000</code>, etc. Dans <em>Tools → Options</em> (fenêtre <em>Workstation Options</em>, section SFC), on peut changer ces préfixes pour adopter sa propre convention, par exemple <code>Etape_</code> et <code>Trans_</code>.</p>
+  <figure>
+    <img src="https://cdn.prod.website-files.com/63dea6cb95e58cb38bb98cbd/6415da0f3669f86be30dc4a1_6100380677633638eceb3a18_Screenshot%25202021-07-27%2520at%252018.44.34.png" alt="Workstation Option Window in RSLogix 5000">
+    <figcaption>Workstation Option Window in RSLogix 5000</figcaption>
+  </figure>
+
+  <h2>5. Avantages du SFC</h2>
+  <ul>
+    <li><strong>Découpage naturel :</strong> un procédé séquentiel se découpe en étapes claires ; chaque étape est petite, donc plus facile à écrire et à tester.</li>
+    <li><strong>Dépannage rapide :</strong> en ligne, l'étape active est surlignée. On voit immédiatement où la machine est bloquée et quelle transition n'est pas satisfaite — beaucoup plus vite qu'en parcourant des dizaines de lignes de ladder.</li>
+    <li><strong>Puissance du texte structuré :</strong> les actions et les transitions s'écrivent en ST, ce qui permet des calculs et des conditions complexes en quelques lignes.</li>
+    <li><strong>Structures de données riches :</strong> les tags <code>SFC_STEP</code> et <code>SFC_ACTION</code> exposent temporisateurs, compteurs et bits d'état, utilisables ailleurs dans le programme (affichage IHM, alarmes, statistiques).</li>
+  </ul>
+
+  <h2>6. Inconvénients du SFC</h2>
+  <ul>
+    <li><strong>Pas universel :</strong> le SFC convient aux procédés qui avancent par étapes. Pour de la logique combinatoire pure (verrouillages, sécurités, commandes manuelles), le ladder reste plus simple et plus lisible.</li>
+    <li><strong>Mémoire :</strong> chaque étape et chaque action est une structure complète, et une bonne partie de ses membres ne sert jamais. Sur un automate moderne, c'est négligeable ; sur un petit contrôleur, ça peut compter.</li>
+    <li><strong>Courbe d'apprentissage :</strong> il faut être à l'aise avec le texte structuré et connaître les structures de données pour en tirer le meilleur.</li>
+  </ul>
+
+  <h2>7. Conclusion</h2>
+  <p>Le SFC ne remplace pas le ladder : c'est un outil de plus dans la boîte. Pour une séquence de machine, un cycle de dosage ou une station d'assemblage, il rend le programme plus lisible, plus facile à expliquer et plus rapide à dépanner. Deux conseils pour bien démarrer : explorer les structures <code>SFC_STEP</code>, <code>SFC_ACTION</code> et <code>SFC_STOP</code> dans la base de données de tags, et se familiariser avec le texte structuré. Ensuite, devant un nouveau problème, posez-vous la question : « est-ce que ça se dessine en étapes ? » Si oui, le SFC mérite d'être essayé.</p>
+
+  <div class="note">
+    <strong>Lien avec le Grafcet :</strong> tout ce que vous avez appris sur le Grafcet (étapes, transitions, réceptivités, divergences ET/OU, règles d'évolution) s'applique directement au SFC de Studio 5000. Seuls le vocabulaire anglais et l'outil changent.
+  </div>
+</main>
+
+<footer>
+  Adaptation française préparée pour les cours de génie électrique et d'automatisation — Cégep du Vieux-Montréal. Contenu original : Jacques Venter, SolisPLC (captures d'écran © SolisPLC).
+</footer>
+</body>
+</html>
