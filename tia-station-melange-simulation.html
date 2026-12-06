@@ -27,9 +27,10 @@
   --sans:'IBM Plex Sans','Segoe UI',Arial,sans-serif;
   --mono:'IBM Plex Mono',Consolas,'Courier New',monospace;
   --r:10px;
+  --whoH:40px;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:calc(var(--whoH) + 12px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--sans)}
 .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
 code,.mono{font-family:var(--mono);font-size:.92em}
@@ -39,6 +40,15 @@ h1,h2,h3,h4{line-height:1.2;margin:0}
 p{margin:.6em 0}
 a{color:var(--accent-ink)}
 [hidden]{display:none !important}
+/* ---------- le nom de l'auteur : une bande qui reste en haut pendant tout le défilement ---------- */
+.who{position:-webkit-sticky;position:sticky;top:0;z-index:30;height:var(--whoH);background:var(--navy);color:#fff;border-bottom:2px solid rgba(255,255,255,.14);transition:border-color .25s,box-shadow .25s}
+.who .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:100%}
+.who b{font:700 16px var(--sans);letter-spacing:.01em;white-space:nowrap;display:inline-flex;align-items:center;gap:10px}
+.who b::before{content:"";width:4px;height:17px;border-radius:2px;background:var(--accent)}
+.who span{font-size:13px;color:#B9D9EF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:0;transition:opacity .25s}
+.who.stuck{border-bottom-color:var(--accent);box-shadow:0 3px 10px rgba(11,31,51,.28)}
+.who.stuck span{opacity:1}
+@media (prefers-reduced-motion:reduce){.who,.who span{transition:none}}
 .mast{background:var(--navy);color:#fff;border-bottom:4px solid var(--accent)}
 .mast .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.3;color:#B9D9EF}
@@ -374,7 +384,7 @@ input[type=range]{accent-color:var(--accent);width:100%;margin:0;min-height:26px
 .steps{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px;counter-reset:s}
 .steps li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;font-size:16px}
 .steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font:700 14px var(--sans)}
-.sticky{position:sticky;top:0;z-index:5;background:#fff;padding:6px 0 4px}
+.sticky{position:sticky;top:var(--whoH);z-index:5;background:#fff;padding:6px 0 4px}
 .sticky .st{margin:0}
 .sticky .scene svg{max-height:310px}
 .sticky .desk{padding:6px 12px;margin-top:6px;gap:8px 20px}
@@ -401,10 +411,13 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
   .es .act{grid-column:1/-1;justify-content:flex-start}
   .ord{grid-template-columns:1fr}
   .stpill{position:sticky;left:6px;top:auto;display:inline-block;margin:6px;max-width:none}
+  .capbar{position:sticky;left:0}
   .frm{grid-template-columns:1fr auto}
   .frm label{grid-column:1/-1}
 }
 @media print{
+  .who{position:static}
+  .who,.mast{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ctrl,.toc,.dots,.desk,.es .act,.btn{display:none !important}
   .rv{opacity:1 !important;transform:none !important;visibility:visible !important}
   section{break-inside:avoid-page}
@@ -413,6 +426,10 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 </style>
 </head>
 <body>
+<div class="who" id="who"><div class="wrap">
+  <b>Bassam Kattan</b>
+  <span>La station de mélange, simulée</span>
+</div></div>
 <header class="mast"><div class="wrap">
   <div class="brand"><i aria-hidden="true">S7</i><div><b>Formation Siemens</b>TIA Portal V21 · S7-1200</div></div>
   <div class="mast-meta"><b>Le fil rouge</b>La station de mélange<br>CPU 1215C ou PLCSIM</div>
@@ -1737,6 +1754,11 @@ function quizInit() {
 }
 
 /* ---------------- 15. la mise en route de la page ---------------- */
+function whoInit() {            // le nom reste en haut ; une fois l'en-tête passé, la bande prend son filet bleu et le titre de la page
+  const w = $("who"), m = document.querySelector(".mast");
+  if (!w || !m || !("IntersectionObserver" in window)) return;
+  new IntersectionObserver(es => tog(w, "stuck", !es[es.length - 1].isIntersecting), { rootMargin: "-" + w.offsetHeight + "px 0px 0px 0px" }).observe(m);
+}
 function tocInit() {
   const toc = $("toc");
   document.querySelectorAll("main section[data-n]").forEach((s, i) => {
@@ -1819,7 +1841,7 @@ function revealInit() {
   gsap.utils.toArray(".rv").forEach(e => gsap.from(e, { y: 22, autoAlpha: 0, duration: .7, ease: "power2.out", scrollTrigger: { trigger: e, start: "top 92%", once: true } }));
 }
 function init() {
-  tocInit();
+  whoInit(); tocInit();
   introInit(); inspectInit(); nfInit(); clockInit(); dbInit();
   PLAYER = new Player($("player"));
   chaineInit(); bancInit(); skHH(); skMoy();
